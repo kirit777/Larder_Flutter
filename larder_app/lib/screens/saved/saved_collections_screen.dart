@@ -97,10 +97,7 @@ class SavedCollectionsScreen extends StatelessWidget {
     AppLocalizations loc,
     Cookbook book,
   ) {
-    final recipes = book.recipeIds
-        .map(provider.findRecipeById)
-        .whereType<Recipe>()
-        .toList();
+    final futureRecipes = provider.resolveRecipesForIds(book.recipeIds);
 
     showModalBottomSheet(
       context: context,
@@ -158,23 +155,43 @@ class SavedCollectionsScreen extends StatelessWidget {
                 ],
               ),
               const SizedBox(height: 14),
-              if (recipes.isEmpty)
-                Padding(
-                  padding: const EdgeInsets.symmetric(vertical: 20),
-                  child: Text(
-                    loc.t('no_results'),
-                    style: LarderTheme.sans(color: LarderColors.textSecondary),
-                  ),
-                )
-              else
-                ConstrainedBox(
-                  constraints: const BoxConstraints(maxHeight: 320),
-                  child: ListView.separated(
-                    shrinkWrap: true,
-                    itemCount: recipes.length,
-                    separatorBuilder: (_, __) => const SizedBox(height: 10),
-                    itemBuilder: (_, i) {
-                      final r = recipes[i];
+              FutureBuilder<List<Recipe>>(
+                future: futureRecipes,
+                initialData: book.recipeIds
+                    .map(provider.findRecipeById)
+                    .whereType<Recipe>()
+                    .toList(),
+                builder: (_, snap) {
+                  final recipes = snap.data ?? const [];
+                  if (snap.connectionState == ConnectionState.waiting &&
+                      recipes.isEmpty &&
+                      book.recipeIds.isNotEmpty) {
+                    return const Padding(
+                      padding: EdgeInsets.symmetric(vertical: 28),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: LarderColors.terracotta,
+                        ),
+                      ),
+                    );
+                  }
+                  if (recipes.isEmpty) {
+                    return Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 20),
+                      child: Text(
+                        loc.t('no_results'),
+                        style: LarderTheme.sans(color: LarderColors.textSecondary),
+                      ),
+                    );
+                  }
+                  return ConstrainedBox(
+                    constraints: const BoxConstraints(maxHeight: 340),
+                    child: ListView.separated(
+                      shrinkWrap: true,
+                      itemCount: recipes.length,
+                      separatorBuilder: (_, __) => const SizedBox(height: 10),
+                      itemBuilder: (_, i) {
+                        final r = recipes[i];
                       return LarderPressScale(
                         onTap: () {
                           Navigator.of(ctx).pop();
@@ -224,17 +241,19 @@ class SavedCollectionsScreen extends StatelessWidget {
                                   ],
                                 ),
                               ),
-                              const Icon(
-                                Icons.chevron_right_rounded,
-                                color: LarderColors.textMuted,
-                              ),
-                            ],
+                                const Icon(
+                                  Icons.chevron_right_rounded,
+                                  color: LarderColors.textMuted,
+                                ),
+                              ],
+                            ),
                           ),
-                        ),
-                      );
-                    },
-                  ),
-                ),
+                        );
+                      },
+                    ),
+                  );
+                },
+              ),
             ],
           ),
         ),

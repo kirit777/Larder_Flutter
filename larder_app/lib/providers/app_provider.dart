@@ -5,6 +5,8 @@ import '../models/catalog_models.dart';
 import '../models/recipe_models.dart';
 import '../services/image_cache_service.dart';
 import '../services/local_storage_service.dart';
+import '../services/meal_reminder_service.dart';
+import '../services/meal_widget_service.dart';
 import '../services/recipe_api_service.dart';
 
 class PantryMatchResult {
@@ -49,6 +51,8 @@ class AppProvider extends ChangeNotifier {
   List<Cookbook> _cookbooks = [];
   List<MealPlanEntry> _mealPlans = [];
   List<GroceryItem> _groceries = [];
+  Map<String, Recipe> _cachedRecipes = {};
+  final Map<String, Recipe> _sessionRecipes = {};
 
   Timer? _searchDebounce;
 
@@ -109,8 +113,7 @@ class AppProvider extends ChangeNotifier {
   }
 
   List<Recipe> get savedRecipes {
-    final map = {for (final r in allRecipes) r.id: r};
-    return _savedRecipeIds.map((id) => map[id]).whereType<Recipe>().toList();
+    return _savedRecipeIds.map(findRecipeById).whereType<Recipe>().toList();
   }
 
   int get readyToCookCount => _pantryItems.isEmpty
@@ -136,6 +139,7 @@ class AppProvider extends ChangeNotifier {
       _storage.loadMealPlans(),
       _storage.loadGroceries(),
       _storage.loadPremiumDemo(),
+      _storage.loadCachedRecipes(),
     ]);
 
     _profile = results[0] as UserProfile;
@@ -147,12 +151,15 @@ class AppProvider extends ChangeNotifier {
     _mealPlans = results[6] as List<MealPlanEntry>;
     _groceries = results[7] as List<GroceryItem>;
     _isPremiumDemo = results[8] as bool;
+    _cachedRecipes = results[9] as Map<String, Recipe>;
 
     _isInitialized = true;
     notifyListeners();
 
     // Fetch first 20 recipes in the background so SplashScreen never stalls
     unawaited(refreshRecipes());
+    unawaited(_hydrateMissingReferencedRecipes());
+    unawaited(_syncRemindersAndWidget());
   }
 
   Future<void> refreshRecipes() async {
@@ -255,6 +262,9 @@ class AppProvider extends ChangeNotifier {
     for (final r in [...matchingLocal, ...apiList]) {
       if (seen.add(r.id)) merged.add(r);
     }
+    for (final r in merged) {
+      _sessionRecipes[r.id] = r;
+    }
     unawaited(LarderImageCache.prewarmUrls(merged.map((r) => r.imageUrl)));
     return merged;
   }
@@ -281,6 +291,9 @@ class AppProvider extends ChangeNotifier {
     for (final r in [...matchingLocal, ...apiList]) {
       if (seen.add(r.id)) merged.add(r);
     }
+    for (final r in merged) {
+      _sessionRecipes[r.id] = r;
+    }
     unawaited(LarderImageCache.prewarmUrls(merged.map((r) => r.imageUrl)));
     return merged;
   }
@@ -288,6 +301,7 @@ class AppProvider extends ChangeNotifier {
   Future<Recipe?> fetchSurpriseRecipe() async {
     final random = await _api.fetchRandomRecipe();
     if (random != null) {
+      _sessionRecipes[random.id] = random;
       unawaited(LarderImageCache.prewarmUrls([random.imageUrl]));
       return random;
     }
@@ -296,10 +310,72 @@ class AppProvider extends ChangeNotifier {
     return allRecipes[idx];
   }
 
+  void registerRecipe(Recipe recipe) {
+    _sessionRecipes[recipe.id] = recipe;
+  }
+
+  Future<void> _persistRecipeReference(String recipeId, {Recipe? recipe}) async {
+    final resolved = recipe ?? findRecipeById(recipeId);
+    if (resolved != null) {
+      _sessionRecipes[resolved.id] = resolved;
+      _cachedRecipes[resolved.id] = resolved;
+      await _storage.saveCachedRecipes(_cachedRecipes);
+    }
+  }
+
+  Future<void> _hydrateMissingReferencedRecipes() async {
+    final neededIds = <String>{
+      ..._savedRecipeIds,
+      ..._mealPlans.map((e) => e.recipeId),
+      for (final b in _cookbooks) ...b.recipeIds,
+    };
+    bool changed = false;
+    for (final id in neededIds) {
+      if (findRecipeById(id) == null) {
+        final fetched = await _api.fetchRecipeById(id);
+        if (fetched != null) {
+          _sessionRecipes[fetched.id] = fetched;
+          _cachedRecipes[fetched.id] = fetched;
+          changed = true;
+        }
+      }
+    }
+    if (changed) {
+      await _storage.saveCachedRecipes(_cachedRecipes);
+      _syncGroceriesFromMealPlan();
+      unawaited(_syncRemindersAndWidget());
+      notifyListeners();
+    }
+  }
+
+  Future<List<Recipe>> resolveRecipesForIds(List<String> ids) async {
+    final result = <Recipe>[];
+    bool changed = false;
+    for (final id in ids) {
+      var found = findRecipeById(id);
+      if (found == null) {
+        found = await _api.fetchRecipeById(id);
+        if (found != null) {
+          _sessionRecipes[found.id] = found;
+          _cachedRecipes[found.id] = found;
+          changed = true;
+        }
+      }
+      if (found != null) result.add(found);
+    }
+    if (changed) {
+      await _storage.saveCachedRecipes(_cachedRecipes);
+      notifyListeners();
+    }
+    return result;
+  }
+
   Recipe? findRecipeById(String id) {
     for (final r in allRecipes) {
       if (r.id == id) return r;
     }
+    if (_sessionRecipes.containsKey(id)) return _sessionRecipes[id];
+    if (_cachedRecipes.containsKey(id)) return _cachedRecipes[id];
     for (final r in _searchResults) {
       if (r.id == id) return r;
     }
@@ -398,11 +474,12 @@ class AppProvider extends ChangeNotifier {
 
   bool isRecipeSaved(String recipeId) => _savedRecipeIds.contains(recipeId);
 
-  Future<void> toggleSaveRecipe(String recipeId) async {
+  Future<void> toggleSaveRecipe(String recipeId, {Recipe? recipe}) async {
     if (_savedRecipeIds.contains(recipeId)) {
       _savedRecipeIds = _savedRecipeIds.where((id) => id != recipeId).toList();
     } else {
       _savedRecipeIds = [recipeId, ..._savedRecipeIds];
+      await _persistRecipeReference(recipeId, recipe: recipe);
     }
     await _storage.saveSavedRecipeIds(_savedRecipeIds);
     notifyListeners();
@@ -474,7 +551,8 @@ class AppProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  Future<void> addRecipeToCookbook(String cookbookId, String recipeId) async {
+  Future<void> addRecipeToCookbook(String cookbookId, String recipeId, {Recipe? recipe}) async {
+    await _persistRecipeReference(recipeId, recipe: recipe);
     _cookbooks = _cookbooks.map((book) {
       if (book.id != cookbookId) return book;
       if (book.recipeIds.contains(recipeId)) return book;
@@ -489,7 +567,9 @@ class AppProvider extends ChangeNotifier {
     required String mealType,
     required String recipeId,
     int servings = 4,
+    Recipe? recipe,
   }) async {
+    await _persistRecipeReference(recipeId, recipe: recipe);
     final entry = MealPlanEntry(
       id: 'mp_${_uuid.v4()}',
       dateIso: dateIso,
@@ -502,6 +582,8 @@ class AppProvider extends ChangeNotifier {
     await _storage.saveMealPlans(_mealPlans);
     _syncGroceriesFromMealPlan();
     await _storage.saveGroceries(_groceries);
+    await MealReminderService.instance.requestPermissions();
+    await _syncRemindersAndWidget();
     notifyListeners();
   }
 
@@ -510,6 +592,7 @@ class AppProvider extends ChangeNotifier {
     await _storage.saveMealPlans(_mealPlans);
     _syncGroceriesFromMealPlan();
     await _storage.saveGroceries(_groceries);
+    await _syncRemindersAndWidget();
     notifyListeners();
   }
 
@@ -571,6 +654,17 @@ class AppProvider extends ChangeNotifier {
     _groceries = [...generated, ...manualItems];
   }
 
+  Future<void> _syncRemindersAndWidget() async {
+    await MealReminderService.instance.syncMealPlanReminders(
+      entries: _mealPlans,
+      resolveRecipe: findRecipeById,
+    );
+    await MealWidgetService.instance.syncMealPlans(
+      entries: _mealPlans,
+      resolveRecipe: findRecipeById,
+    );
+  }
+
   Future<void> activatePremiumDemo() async {
     _isPremiumDemo = true;
     await _storage.savePremiumDemo(true);
@@ -586,7 +680,11 @@ class AppProvider extends ChangeNotifier {
     _cookbooks = [];
     _mealPlans = [];
     _groceries = [];
+    _cachedRecipes = {};
+    _sessionRecipes.clear();
     _isPremiumDemo = false;
+    await MealReminderService.instance.cancelAll();
+    await MealWidgetService.instance.syncMealPlans(entries: const [], resolveRecipe: findRecipeById);
     notifyListeners();
   }
 

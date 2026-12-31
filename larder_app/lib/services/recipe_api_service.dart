@@ -360,6 +360,29 @@ class RecipeApiService {
     return null;
   }
 
+  Future<Recipe?> fetchRecipeById(String id) async {
+    if (id.startsWith('mdb_')) {
+      return fetchMealDbById(id);
+    }
+    if (id.startsWith('dj_')) {
+      try {
+        final rawId = id.replaceFirst('dj_', '');
+        final res = await http
+            .get(Uri.parse('$_dummyJsonBase/$rawId'), headers: _headers)
+            .timeout(_timeout);
+        if (res.statusCode == 200) {
+          final map = Map<String, dynamic>.from(jsonDecode(res.body) as Map);
+          return Recipe.fromDummyJson(map);
+        }
+      } catch (_) {}
+      return null;
+    }
+    if (id.startsWith('cdb_')) {
+      return _fetchCocktailDbById(id.replaceFirst('cdb_', ''));
+    }
+    return null;
+  }
+
   Future<Recipe?> fetchMealDbById(String rawId) async {
     try {
       final cleanId = rawId.replaceFirst('mdb_', '');

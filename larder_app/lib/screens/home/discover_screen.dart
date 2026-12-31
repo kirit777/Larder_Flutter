@@ -24,8 +24,17 @@ class DiscoverScreen extends StatefulWidget {
 class _DiscoverScreenState extends State<DiscoverScreen> {
   final TextEditingController _searchController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
+
   int _selectedFilter = 0; // 0: All, 1: Under 30 min, 2: Pantry Match
+  String? _difficultyFilter; // null | Easy | Medium | Chef
+  int? _maxPrepMinutes; // null | 15 | 30 | 45
+  String? _cuisineAreaFilter; // null or CuisineItem.mealDbArea
   bool _isPickingSurprise = false;
+
+  bool get _hasAdvancedFilters =>
+      _difficultyFilter != null ||
+      _maxPrepMinutes != null ||
+      _cuisineAreaFilter != null;
 
   @override
   void initState() {
@@ -55,6 +64,232 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     }
   }
 
+  void _openFilterPopup(BuildContext context, AppLocalizations loc) {
+    int tempQuick = _selectedFilter;
+    String? tempDifficulty = _difficultyFilter;
+    int? tempMaxMins = _maxPrepMinutes;
+    String? tempCuisine = _cuisineAreaFilter;
+
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: LarderColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) {
+        return StatefulBuilder(
+          builder: (ctx, setModalState) {
+            return SafeArea(
+              child: Center(
+                heightFactor: 1.0,
+                child: ConstrainedBox(
+                  constraints: const BoxConstraints(maxWidth: 560),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.fromLTRB(20, 14, 20, 20),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Center(
+                          child: Container(
+                            width: 40,
+                            height: 4,
+                            decoration: BoxDecoration(
+                              color: LarderColors.border,
+                              borderRadius: BorderRadius.circular(4),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 16),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Text(
+                              loc.t('filter_recipes'),
+                              style: LarderTheme.serif(size: 22),
+                            ),
+                            TextButton(
+                              onPressed: () => setModalState(() {
+                                tempQuick = 0;
+                                tempDifficulty = null;
+                                tempMaxMins = null;
+                                tempCuisine = null;
+                              }),
+                              child: Text(
+                                loc.t('reset'),
+                                style: LarderTheme.sans(
+                                  size: 13,
+                                  weight: FontWeight.w700,
+                                  color: LarderColors.terracotta,
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 14),
+
+                        // Quick Mode
+                        Text(
+                          loc.t('all_recipes'),
+                          style: LarderTheme.sans(
+                            size: 12.5,
+                            weight: FontWeight.w700,
+                            color: LarderColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _popupChip(loc.t('all_recipes'), tempQuick == 0, () {
+                              setModalState(() => tempQuick = 0);
+                            }),
+                            _popupChip(loc.t('under_30'), tempQuick == 1, () {
+                              setModalState(() => tempQuick = 1);
+                            }),
+                            _popupChip(loc.t('pantry_match'), tempQuick == 2, () {
+                              setModalState(() => tempQuick = 2);
+                            }),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Max Prep Time
+                        Text(
+                          loc.t('total_time'),
+                          style: LarderTheme.sans(
+                            size: 12.5,
+                            weight: FontWeight.w700,
+                            color: LarderColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _popupChip(loc.t('sort_all'), tempMaxMins == null, () {
+                              setModalState(() => tempMaxMins = null);
+                            }),
+                            for (final mins in [15, 30, 45])
+                              _popupChip(
+                                '≤ $mins ${loc.t('min_short')}',
+                                tempMaxMins == mins,
+                                () => setModalState(() => tempMaxMins = mins),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Difficulty
+                        Text(
+                          loc.t('skill'),
+                          style: LarderTheme.sans(
+                            size: 12.5,
+                            weight: FontWeight.w700,
+                            color: LarderColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _popupChip(loc.t('sort_all'), tempDifficulty == null, () {
+                              setModalState(() => tempDifficulty = null);
+                            }),
+                            for (final diff in ['Easy', 'Medium', 'Chef'])
+                              _popupChip(
+                                diff,
+                                tempDifficulty == diff,
+                                () => setModalState(() => tempDifficulty = diff),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 18),
+
+                        // Cuisine
+                        Text(
+                          loc.t('explore_cuisines'),
+                          style: LarderTheme.sans(
+                            size: 12.5,
+                            weight: FontWeight.w700,
+                            color: LarderColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Wrap(
+                          spacing: 8,
+                          runSpacing: 8,
+                          children: [
+                            _popupChip(loc.t('sort_all'), tempCuisine == null, () {
+                              setModalState(() => tempCuisine = null);
+                            }),
+                            for (final c in LarderCatalog.cuisines.take(8))
+                              _popupChip(
+                                loc.t(c.l10nKey),
+                                tempCuisine == c.mealDbArea,
+                                () => setModalState(
+                                  () => tempCuisine =
+                                      tempCuisine == c.mealDbArea ? null : c.mealDbArea,
+                                ),
+                              ),
+                          ],
+                        ),
+                        const SizedBox(height: 22),
+
+                        LarderPrimaryButton(
+                          label: loc.t('apply_filters'),
+                          trailingIcon: Icons.check_rounded,
+                          onPressed: () {
+                            setState(() {
+                              _selectedFilter = tempQuick;
+                              _difficultyFilter = tempDifficulty;
+                              _maxPrepMinutes = tempMaxMins;
+                              _cuisineAreaFilter = tempCuisine;
+                            });
+                            Navigator.of(ctx).pop();
+                          },
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _popupChip(String label, bool selected, VoidCallback onTap) {
+    return LarderPressScale(
+      onTap: onTap,
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(
+          color: selected ? LarderColors.terracotta : LarderColors.surface,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(
+            color: selected ? LarderColors.terracotta : LarderColors.border,
+          ),
+        ),
+        child: Text(
+          label,
+          style: LarderTheme.sans(
+            size: 12.5,
+            weight: FontWeight.w600,
+            color: selected ? Colors.white : LarderColors.textPrimary,
+          ),
+        ),
+      ),
+    );
+  }
+
   @override
   void dispose() {
     _scrollController.removeListener(_onScroll);
@@ -80,17 +315,32 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
   }
 
   List<Recipe> _filteredRecipes(AppProvider provider) {
-    final base = provider.displayedRecipes;
+    var list = List<Recipe>.from(provider.displayedRecipes);
+
     if (_selectedFilter == 1) {
-      return base.where((r) => r.prepMinutes <= 30).toList();
+      list = list.where((r) => r.prepMinutes <= 30).toList();
+    }
+    if (_maxPrepMinutes != null) {
+      list = list.where((r) => r.prepMinutes <= _maxPrepMinutes!).toList();
+    }
+    if (_difficultyFilter != null) {
+      list = list
+          .where((r) => r.difficulty.toLowerCase() == _difficultyFilter!.toLowerCase())
+          .toList();
+    }
+    if (_cuisineAreaFilter != null) {
+      final target = _cuisineAreaFilter!.toLowerCase();
+      list = list
+          .where((r) =>
+              r.area.toLowerCase() == target ||
+              r.tags.any((t) => t.toLowerCase() == target))
+          .toList();
     }
     if (_selectedFilter == 2) {
-      final sorted = List<Recipe>.from(base);
-      sorted.sort((a, b) =>
+      list.sort((a, b) =>
           provider.matchForRecipe(b).ratio.compareTo(provider.matchForRecipe(a).ratio));
-      return sorted;
     }
-    return base;
+    return list;
   }
 
   double _gridHorizontalInset(BuildContext context) {
@@ -109,7 +359,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     final provider = context.watch<AppProvider>();
     final tonightsPick = provider.tonightsPick;
     final recipes = _filteredRecipes(provider);
-    final isSearching = provider.searchQuery.trim().isNotEmpty;
+    final isSearching = provider.searchQuery.trim().isNotEmpty || _hasAdvancedFilters;
     final gridRecipes = !isSearching && tonightsPick != null
         ? recipes.where((r) => r.id != tonightsPick.id).toList()
         : recipes;
@@ -130,13 +380,13 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               parent: BouncingScrollPhysics(),
             ),
             slivers: [
+              // 1. Header & Search Bar
               SliverToBoxAdapter(
                 child: ResponsiveContainer(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       const SizedBox(height: 14),
-                      // Header: Date + Greeting + Avatar
                       LarderFadeSlide(
                         delayMs: 20,
                         child: Row(
@@ -187,7 +437,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       ),
                       const SizedBox(height: 16),
 
-                      // Search Field
+                      // Search Bar with Filter Popup Button
                       LarderFadeSlide(
                         delayMs: 50,
                         child: Container(
@@ -228,7 +478,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                               ),
                               if (provider.isSearching)
                                 const Padding(
-                                  padding: EdgeInsets.symmetric(horizontal: 12),
+                                  padding: EdgeInsets.symmetric(horizontal: 10),
                                   child: SizedBox(
                                     width: 16,
                                     height: 16,
@@ -238,7 +488,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                     ),
                                   ),
                                 )
-                              else if (isSearching)
+                              else if (provider.searchQuery.trim().isNotEmpty)
                                 IconButton(
                                   icon: const Icon(
                                     Icons.close_rounded,
@@ -249,42 +499,198 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                                     _searchController.clear();
                                     provider.updateSearchQuery('');
                                   },
-                                )
-                              else
-                                IconButton(
-                                  icon: const Icon(
-                                    Icons.tune_rounded,
-                                    size: 19,
-                                    color: LarderColors.textSecondary,
-                                  ),
-                                  onPressed: () => setState(
-                                    () => _selectedFilter = (_selectedFilter + 1) % 3,
-                                  ),
                                 ),
+                              // Filter Popup Icon Button (always accessible)
+                              Stack(
+                                alignment: Alignment.center,
+                                children: [
+                                  IconButton(
+                                    icon: Icon(
+                                      Icons.tune_rounded,
+                                      size: 20,
+                                      color: _hasAdvancedFilters
+                                          ? LarderColors.terracotta
+                                          : LarderColors.textSecondary,
+                                    ),
+                                    onPressed: () => _openFilterPopup(context, loc),
+                                  ),
+                                  if (_hasAdvancedFilters)
+                                    PositionedDirectional(
+                                      top: 10,
+                                      end: 10,
+                                      child: Container(
+                                        width: 8,
+                                        height: 8,
+                                        decoration: const BoxDecoration(
+                                          color: LarderColors.terracotta,
+                                          shape: BoxShape.circle,
+                                        ),
+                                      ),
+                                    ),
+                                ],
+                              ),
                             ],
                           ),
                         ),
                       ),
+                    ],
+                  ),
+                ),
+              ),
 
-                      if (!isSearching) ...[
-                        const SizedBox(height: 20),
-                        // Cravings & Categories Carousel (Pizzas, Burgers, Milkshakes, etc.)
-                        LarderFadeSlide(
-                          delayMs: 75,
-                          child: _buildCategoriesCarousel(context, loc),
+              // 2. Full-Bleed Horizontal Sliders (No left/right edge clipping!)
+              if (!isSearching) ...[
+                SliverToBoxAdapter(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 20),
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: gridInset),
+                        child: Text(
+                          loc.t('cravings_categories'),
+                          style: LarderTheme.serif(size: 19, weight: FontWeight.w700),
                         ),
-                        const SizedBox(height: 20),
-
-                        // Explore by Cuisine Carousel (Indian, Italian, Mexican, etc.)
-                        LarderFadeSlide(
-                          delayMs: 100,
-                          child: _buildCuisinesCarousel(context, loc),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 112,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.symmetric(horizontal: gridInset),
+                          itemCount: LarderCatalog.categories.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 10),
+                          itemBuilder: (context, index) {
+                            final cat = LarderCatalog.categories[index];
+                            return LarderPressScale(
+                              onTap: () => Navigator.of(context).pushNamed(
+                                '/collection',
+                                arguments: CollectionRouteArgs(category: cat),
+                              ),
+                              child: Container(
+                                width: 106,
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 10,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: LarderColors.surface,
+                                  borderRadius: BorderRadius.circular(18),
+                                  border: Border.all(color: LarderColors.border),
+                                ),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Container(
+                                      width: 42,
+                                      height: 42,
+                                      decoration: BoxDecoration(
+                                        color: cat.tintColor,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: Icon(
+                                        cat.icon,
+                                        size: 21,
+                                        color: cat.accentColor,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      loc.t(cat.l10nKey),
+                                      maxLines: 2,
+                                      overflow: TextOverflow.ellipsis,
+                                      textAlign: TextAlign.center,
+                                      style: LarderTheme.sans(
+                                        size: 11.5,
+                                        weight: FontWeight.w700,
+                                        height: 1.2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
                         ),
+                      ),
+                      const SizedBox(height: 20),
 
+                      Padding(
+                        padding: EdgeInsets.symmetric(horizontal: gridInset),
+                        child: Text(
+                          loc.t('explore_cuisines'),
+                          style: LarderTheme.serif(size: 19, weight: FontWeight.w700),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      SizedBox(
+                        height: 46,
+                        child: ListView.separated(
+                          scrollDirection: Axis.horizontal,
+                          clipBehavior: Clip.none,
+                          physics: const BouncingScrollPhysics(),
+                          padding: EdgeInsets.symmetric(horizontal: gridInset),
+                          itemCount: LarderCatalog.cuisines.length,
+                          separatorBuilder: (_, __) => const SizedBox(width: 8),
+                          itemBuilder: (context, index) {
+                            final cuisine = LarderCatalog.cuisines[index];
+                            return LarderPressScale(
+                              onTap: () => Navigator.of(context).pushNamed(
+                                '/collection',
+                                arguments: CollectionRouteArgs(cuisine: cuisine),
+                              ),
+                              child: Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 14,
+                                  vertical: 8,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: cuisine.tintColor,
+                                  borderRadius: BorderRadius.circular(24),
+                                  border: Border.all(
+                                    color: cuisine.accentColor.withValues(alpha: 0.22),
+                                  ),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      cuisine.icon,
+                                      size: 16,
+                                      color: cuisine.accentColor,
+                                    ),
+                                    const SizedBox(width: 7),
+                                    Text(
+                                      loc.t(cuisine.l10nKey),
+                                      style: LarderTheme.sans(
+                                        size: 12.5,
+                                        weight: FontWeight.w700,
+                                        color: cuisine.accentColor,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+
+                // 3. Tonight's Pick, Surprise Me & Pantry Summary
+                SliverToBoxAdapter(
+                  child: ResponsiveContainer(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
                         if (tonightsPick != null) ...[
                           const SizedBox(height: 22),
                           LarderFadeSlide(
-                            delayMs: 125,
+                            delayMs: 110,
                             child: _buildTonightsPickSection(
                               context,
                               loc,
@@ -293,43 +699,85 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                             ),
                           ),
                         ],
-
                         const SizedBox(height: 16),
                         LarderFadeSlide(
-                          delayMs: 145,
+                          delayMs: 135,
                           child: _buildSurpriseMeCard(loc),
                         ),
                         const SizedBox(height: 14),
                         LarderFadeSlide(
-                          delayMs: 160,
+                          delayMs: 150,
                           child: _buildPantrySummaryCard(loc, provider),
                         ),
                       ],
+                    ),
+                  ),
+                ),
+              ],
 
-                      const SizedBox(height: 18),
-                      LarderFadeSlide(
-                        delayMs: 175,
-                        child: SingleChildScrollView(
-                          scrollDirection: Axis.horizontal,
-                          physics: const BouncingScrollPhysics(),
-                          child: Row(
-                            children: [
-                              _filterChip(loc.t('all_recipes'), 0),
-                              const SizedBox(width: 8),
-                              _filterChip(loc.t('under_30'), 1),
-                              const SizedBox(width: 8),
-                              _filterChip(loc.t('pantry_match'), 2),
-                            ],
+              // 4. Full-Bleed Filter Pills Row
+              SliverToBoxAdapter(
+                child: Padding(
+                  padding: const EdgeInsets.only(top: 18, bottom: 16),
+                  child: SizedBox(
+                    height: 38,
+                    child: ListView(
+                      scrollDirection: Axis.horizontal,
+                      clipBehavior: Clip.none,
+                      physics: const BouncingScrollPhysics(),
+                      padding: EdgeInsets.symmetric(horizontal: gridInset),
+                      children: [
+                        _filterChip(loc.t('all_recipes'), 0),
+                        const SizedBox(width: 8),
+                        _filterChip(loc.t('under_30'), 1),
+                        const SizedBox(width: 8),
+                        _filterChip(loc.t('pantry_match'), 2),
+                        if (_hasAdvancedFilters) ...[
+                          const SizedBox(width: 8),
+                          LarderPressScale(
+                            onTap: () => setState(() {
+                              _difficultyFilter = null;
+                              _maxPrepMinutes = null;
+                              _cuisineAreaFilter = null;
+                            }),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 12,
+                                vertical: 8,
+                              ),
+                              decoration: BoxDecoration(
+                                color: LarderColors.terracottaSoft,
+                                borderRadius: BorderRadius.circular(20),
+                              ),
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    loc.t('clear'),
+                                    style: LarderTheme.sans(
+                                      size: 12,
+                                      weight: FontWeight.w700,
+                                      color: LarderColors.terracotta,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 4),
+                                  const Icon(
+                                    Icons.close_rounded,
+                                    size: 14,
+                                    color: LarderColors.terracotta,
+                                  ),
+                                ],
+                              ),
+                            ),
                           ),
-                        ),
-                      ),
-                      const SizedBox(height: 16),
-                    ],
+                        ],
+                      ],
+                    ),
                   ),
                 ),
               ),
 
-              // Loading / Error / Empty / Lazy Virtualized SliverGrid
+              // 5. Loading / Error / Empty / Tight Lazy Recipe Grid
               if (provider.isLoadingRecipes && provider.allRecipes.isEmpty)
                 const SliverFillRemaining(
                   hasScrollBody: false,
@@ -374,7 +822,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                     ),
                   ),
                 )
-              else if (gridRecipes.isEmpty && tonightsPick == null)
+              else if (gridRecipes.isEmpty)
                 SliverFillRemaining(
                   hasScrollBody: false,
                   child: Center(
@@ -399,7 +847,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       crossAxisCount: cols,
                       crossAxisSpacing: 12,
                       mainAxisSpacing: 12,
-                      mainAxisExtent: 248,
+                      mainAxisExtent: 226,
                     ),
                     delegate: SliverChildBuilderDelegate(
                       (context, index) {
@@ -455,128 +903,6 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           ),
         ),
       ),
-    );
-  }
-
-  Widget _buildCategoriesCarousel(BuildContext context, AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          loc.t('cravings_categories'),
-          style: LarderTheme.serif(size: 19, weight: FontWeight.w700),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 114,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: LarderCatalog.categories.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 10),
-            itemBuilder: (context, index) {
-              final cat = LarderCatalog.categories[index];
-              return LarderPressScale(
-                onTap: () => Navigator.of(context).pushNamed(
-                  '/collection',
-                  arguments: CollectionRouteArgs(category: cat),
-                ),
-                child: Container(
-                  width: 108,
-                  padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
-                  decoration: BoxDecoration(
-                    color: LarderColors.surface,
-                    borderRadius: BorderRadius.circular(18),
-                    border: Border.all(color: LarderColors.border),
-                  ),
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      Container(
-                        width: 42,
-                        height: 42,
-                        decoration: BoxDecoration(
-                          color: cat.tintColor,
-                          shape: BoxShape.circle,
-                        ),
-                        child: Icon(cat.icon, size: 21, color: cat.accentColor),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        loc.t(cat.l10nKey),
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        textAlign: TextAlign.center,
-                        style: LarderTheme.sans(
-                          size: 11.5,
-                          weight: FontWeight.w700,
-                          height: 1.2,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
-    );
-  }
-
-  Widget _buildCuisinesCarousel(BuildContext context, AppLocalizations loc) {
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Text(
-          loc.t('explore_cuisines'),
-          style: LarderTheme.serif(size: 19, weight: FontWeight.w700),
-        ),
-        const SizedBox(height: 10),
-        SizedBox(
-          height: 48,
-          child: ListView.separated(
-            scrollDirection: Axis.horizontal,
-            physics: const BouncingScrollPhysics(),
-            itemCount: LarderCatalog.cuisines.length,
-            separatorBuilder: (_, __) => const SizedBox(width: 8),
-            itemBuilder: (context, index) {
-              final cuisine = LarderCatalog.cuisines[index];
-              return LarderPressScale(
-                onTap: () => Navigator.of(context).pushNamed(
-                  '/collection',
-                  arguments: CollectionRouteArgs(cuisine: cuisine),
-                ),
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: cuisine.tintColor,
-                    borderRadius: BorderRadius.circular(24),
-                    border: Border.all(
-                      color: cuisine.accentColor.withValues(alpha: 0.22),
-                    ),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(cuisine.icon, size: 16, color: cuisine.accentColor),
-                      const SizedBox(width: 7),
-                      Text(
-                        loc.t(cuisine.l10nKey),
-                        style: LarderTheme.sans(
-                          size: 12.5,
-                          weight: FontWeight.w700,
-                          color: cuisine.accentColor,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              );
-            },
-          ),
-        ),
-      ],
     );
   }
 
@@ -931,6 +1257,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
     );
   }
 
+  /// Tight, balanced recipe card with zero awkward gap between title & bottom metadata.
   Widget _buildGridRecipeCard(
     BuildContext context,
     AppLocalizations loc,
@@ -952,7 +1279,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             SizedBox(
-              height: 128,
+              height: 140,
               width: double.infinity,
               child: Stack(
                 fit: StackFit.expand,
@@ -963,29 +1290,33 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
                       imageUrl: recipe.imageUrl,
                       localImagePath: recipe.localImagePath,
                       width: double.infinity,
-                      height: 128,
+                      height: 140,
                       borderRadius: BorderRadius.zero,
                     ),
                   ),
-                  if (recipe.isUserCreated)
+                  if (recipe.area.isNotEmpty)
                     PositionedDirectional(
                       top: 8,
-                      end: 8,
+                      start: 8,
                       child: Container(
                         padding: const EdgeInsets.symmetric(
                           horizontal: 8,
                           vertical: 3,
                         ),
                         decoration: BoxDecoration(
-                          color: LarderColors.terracotta,
+                          color: LarderColors.surface.withValues(alpha: 0.92),
                           borderRadius: BorderRadius.circular(10),
                         ),
                         child: Text(
-                          'My Kitchen',
+                          recipe.isUserCreated ? 'My Kitchen' : recipe.area,
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                           style: LarderTheme.sans(
                             size: 10,
                             weight: FontWeight.w700,
-                            color: Colors.white,
+                            color: recipe.isUserCreated
+                                ? LarderColors.terracotta
+                                : LarderColors.textPrimary,
                           ),
                         ),
                       ),
@@ -995,29 +1326,43 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             ),
             Expanded(
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(12, 10, 12, 10),
+                padding: const EdgeInsets.fromLTRB(12, 9, 12, 9),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                  mainAxisAlignment: MainAxisAlignment.center,
                   children: [
                     Text(
                       recipe.title,
                       maxLines: 2,
                       overflow: TextOverflow.ellipsis,
                       style: LarderTheme.serif(
-                        size: 15,
+                        size: 14.5,
                         weight: FontWeight.w700,
                         height: 1.2,
                       ),
                     ),
-                    Text(
-                      '${recipe.prepMinutes} ${loc.t('min_short')} · ${recipe.difficulty}',
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: LarderTheme.sans(
-                        size: 11.5,
-                        color: LarderColors.textSecondary,
-                      ),
+                    const SizedBox(height: 5),
+                    Row(
+                      children: [
+                        const Icon(
+                          Icons.schedule_rounded,
+                          size: 12,
+                          color: LarderColors.textMuted,
+                        ),
+                        const SizedBox(width: 4),
+                        Expanded(
+                          child: Text(
+                            '${recipe.prepMinutes} ${loc.t('min_short')} · ${recipe.difficulty}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LarderTheme.sans(
+                              size: 11.5,
+                              color: LarderColors.textSecondary,
+                              height: 1.2,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ],
                 ),
@@ -1090,13 +1435,15 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
             const Spacer(),
             Text(
               loc.t('weekly_meal_plan'),
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
               style: LarderTheme.serif(
-                size: 17,
+                size: 16.5,
                 weight: FontWeight.w700,
                 height: 1.2,
               ),
             ),
-            const SizedBox(height: 6),
+            const SizedBox(height: 5),
             Text(
               nextRecipe != null
                   ? '${nextEntry!.mealType} · ${nextRecipe.title}'
@@ -1106,7 +1453,7 @@ class _DiscoverScreenState extends State<DiscoverScreen> {
               style: LarderTheme.sans(
                 size: 12,
                 color: LarderColors.textSecondary,
-                height: 1.35,
+                height: 1.3,
               ),
             ),
           ],

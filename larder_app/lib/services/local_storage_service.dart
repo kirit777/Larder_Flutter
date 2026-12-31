@@ -2,6 +2,8 @@ import 'dart:convert';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/recipe_models.dart';
 
+typedef RecipeCacheMap = Map<String, Recipe>;
+
 class LocalStorageService {
   static const _kProfile = 'larder_user_profile_v2';
   static const _kLanguage = 'larder_language_code_v2';
@@ -12,6 +14,7 @@ class LocalStorageService {
   static const _kMealPlans = 'larder_meal_plans_v2';
   static const _kGroceries = 'larder_groceries_v2';
   static const _kPremiumDemo = 'larder_premium_demo_v2';
+  static const _kCachedRecipes = 'larder_cached_recipes_v2';
 
   Future<UserProfile> loadProfile() async {
     final prefs = await SharedPreferences.getInstance();
@@ -135,6 +138,27 @@ class LocalStorageService {
   Future<void> savePremiumDemo(bool active) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool(_kPremiumDemo, active);
+  }
+
+  Future<RecipeCacheMap> loadCachedRecipes() async {
+    final prefs = await SharedPreferences.getInstance();
+    final raw = prefs.getString(_kCachedRecipes);
+    if (raw == null) return {};
+    final list = jsonDecode(raw) as List<dynamic>;
+    final map = <String, Recipe>{};
+    for (final item in list) {
+      final r = Recipe.fromJson(Map<String, dynamic>.from(item as Map));
+      map[r.id] = r;
+    }
+    return map;
+  }
+
+  Future<void> saveCachedRecipes(RecipeCacheMap recipes) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setString(
+      _kCachedRecipes,
+      jsonEncode(recipes.values.map((e) => e.toJson()).toList()),
+    );
   }
 
   Future<void> resetAll() async {

@@ -7,6 +7,7 @@ import 'l10n/app_localizations.dart';
 import 'models/recipe_models.dart';
 import 'providers/app_provider.dart';
 import 'services/image_cache_service.dart';
+import 'services/meal_reminder_service.dart';
 import 'screens/home/collection_recipes_screen.dart';
 import 'screens/home/discover_screen.dart';
 import 'screens/home/main_shell.dart';
@@ -15,6 +16,7 @@ import 'screens/onboarding/intro_flow_screen.dart';
 import 'screens/onboarding/splash_screen.dart';
 import 'screens/pantry/pantry_screen.dart';
 import 'screens/planner/meal_planner_screen.dart';
+import 'screens/planner/meal_reminder_screen.dart';
 import 'screens/profile/kitchen_profile_screen.dart';
 import 'screens/recipe/guided_cooking_screen.dart';
 import 'screens/recipe/new_recipe_screen.dart';
@@ -23,9 +25,19 @@ import 'screens/saved/saved_collections_screen.dart';
 import 'screens/settings/premium_screen.dart';
 import 'screens/settings/settings_screen.dart';
 
+final GlobalKey<NavigatorState> larderNavigatorKey = GlobalKey<NavigatorState>();
+
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   LarderImageCache.configureMemoryCache();
+  MealReminderService.instance.initialize(
+    onOpenReminder: (payload) {
+      larderNavigatorKey.currentState?.pushNamed(
+        '/meal-reminder',
+        arguments: payload,
+      );
+    },
+  );
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -49,6 +61,7 @@ class LarderApp extends StatelessWidget {
     final provider = context.watch<AppProvider>();
 
     return MaterialApp(
+      navigatorKey: larderNavigatorKey,
       title: 'Larder',
       debugShowCheckedModeBanner: false,
       theme: LarderTheme.buildTheme(),
@@ -103,6 +116,10 @@ class LarderApp extends StatelessWidget {
             break;
           case '/settings':
             page = const SettingsScreen();
+            break;
+          case '/meal-reminder':
+            final payload = settings.arguments as MealReminderPayload;
+            page = MealReminderScreen(payload: payload);
             break;
           case '/premium':
             page = const PremiumScreen();

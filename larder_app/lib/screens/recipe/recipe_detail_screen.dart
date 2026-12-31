@@ -151,6 +151,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           mealType: selectedMeal,
                           recipeId: widget.recipe.id,
                           servings: _servings,
+                          recipe: widget.recipe,
                         );
                         if (ctx.mounted) Navigator.of(ctx).pop();
                         if (context.mounted) {
@@ -232,9 +233,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                               await provider.addRecipeToCookbook(
                                 book.id,
                                 widget.recipe.id,
+                                recipe: widget.recipe,
                               );
                               if (!provider.isRecipeSaved(widget.recipe.id)) {
-                                await provider.toggleSaveRecipe(widget.recipe.id);
+                                await provider.toggleSaveRecipe(widget.recipe.id, recipe: widget.recipe);
                               }
                               if (ctx.mounted) Navigator.of(ctx).pop();
                               if (context.mounted) {
@@ -324,9 +326,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           await provider.addRecipeToCookbook(
                             created.id,
                             widget.recipe.id,
+                            recipe: widget.recipe,
                           );
                           if (!provider.isRecipeSaved(widget.recipe.id)) {
-                            await provider.toggleSaveRecipe(widget.recipe.id);
+                            await provider.toggleSaveRecipe(widget.recipe.id, recipe: widget.recipe);
                           }
                           if (ctx.mounted) Navigator.of(ctx).pop();
                           if (context.mounted) {
@@ -802,7 +805,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                         iconColor: saved
                             ? LarderColors.terracotta
                             : LarderColors.textPrimary,
-                        onTap: () => provider.toggleSaveRecipe(recipe.id),
+                        onTap: () => provider.toggleSaveRecipe(recipe.id, recipe: recipe),
                       ),
                       const SizedBox(width: 8),
                       LarderCircleButton(

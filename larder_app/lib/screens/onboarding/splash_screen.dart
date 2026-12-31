@@ -5,6 +5,7 @@ import '../../core/theme/app_theme.dart';
 import '../../core/utils/responsive.dart';
 import '../../l10n/app_localizations.dart';
 import '../../providers/app_provider.dart';
+import '../../services/meal_reminder_service.dart';
 import '../../widgets/larder_widgets.dart';
 
 class SplashScreen extends StatefulWidget {
@@ -42,7 +43,11 @@ class _SplashScreenState extends State<SplashScreen>
       _autoNavTimer = Timer(const Duration(milliseconds: 1150), () {
         if (!mounted || _hasNavigated) return;
         _hasNavigated = true;
+        final pendingReminder = MealReminderService.instance.consumePendingPayload();
         Navigator.of(context).pushReplacementNamed('/home');
+        if (pendingReminder != null) {
+          Navigator.of(context).pushNamed('/meal-reminder', arguments: pendingReminder);
+        }
       });
     }
   }

@@ -5,6 +5,7 @@ import '../../core/utils/responsive.dart';
 import '../../l10n/app_localizations.dart';
 import '../../models/recipe_models.dart';
 import '../../providers/app_provider.dart';
+import '../../services/meal_reminder_service.dart';
 import '../../widgets/larder_widgets.dart';
 
 class MealPlannerScreen extends StatefulWidget {
@@ -219,6 +220,7 @@ class _MealPlannerScreenState extends State<MealPlannerScreen> {
                           mealType: selectedMealType,
                           recipeId: selectedRecipe.id,
                           servings: selectedRecipe.defaultServings,
+                          recipe: selectedRecipe,
                         );
                         if (ctx.mounted) Navigator.of(ctx).pop();
                       },
@@ -533,6 +535,26 @@ class _MealPlannerScreenState extends State<MealPlannerScreen> {
                               ),
                             ),
                             const SizedBox(width: 6),
+                            IconButton(
+                              tooltip: MealReminderService.instance.reminderSummaryLabel(entry),
+                              icon: const Icon(
+                                Icons.notifications_active_outlined,
+                                color: LarderColors.sageDark,
+                                size: 20,
+                              ),
+                              onPressed: () => Navigator.of(context).pushNamed(
+                                '/meal-reminder',
+                                arguments: MealReminderPayload(
+                                  entryId: entry.id,
+                                  recipeId: entry.recipeId,
+                                  recipeTitle: recipe.title,
+                                  mealType: entry.mealType,
+                                  dateIso: entry.dateIso,
+                                  servings: entry.servings,
+                                  isDirectReminder: true,
+                                ),
+                              ),
+                            ),
                             IconButton(
                               icon: const Icon(
                                 Icons.play_circle_outline_rounded,
