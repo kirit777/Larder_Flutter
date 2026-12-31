@@ -275,38 +275,49 @@ class LarderCircleButton extends StatelessWidget {
   }
 }
 
+/// Renders the exact app icon image from `assets/icons/app_icon.png` everywhere the logo is shown.
 class LarderLogoMark extends StatelessWidget {
   final double size;
+  final bool pulse;
 
-  const LarderLogoMark({super.key, this.size = 76});
+  const LarderLogoMark({
+    super.key,
+    this.size = 76,
+    this.pulse = true,
+  });
 
   @override
   Widget build(BuildContext context) {
+    final radius = BorderRadius.circular(size * 0.26);
+    final mark = Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: LarderColors.terracotta,
+        borderRadius: radius,
+        boxShadow: [
+          BoxShadow(
+            color: LarderColors.terracotta.withValues(alpha: 0.22),
+            blurRadius: 20,
+            offset: const Offset(0, 8),
+          ),
+        ],
+      ),
+      clipBehavior: Clip.antiAlias,
+      child: Image.asset(
+        'assets/icons/app_icon.png',
+        width: size,
+        height: size,
+        fit: BoxFit.cover,
+        filterQuality: FilterQuality.high,
+      ),
+    );
+
+    if (!pulse) return mark;
     return LarderPulse(
       minScale: 0.98,
       maxScale: 1.03,
-      child: Container(
-        width: size,
-        height: size,
-        decoration: BoxDecoration(
-          color: LarderColors.terracotta,
-          borderRadius: BorderRadius.circular(size * 0.28),
-          boxShadow: [
-            BoxShadow(
-              color: LarderColors.terracotta.withValues(alpha: 0.24),
-              blurRadius: 22,
-              offset: const Offset(0, 10),
-            ),
-          ],
-        ),
-        child: Center(
-          child: Icon(
-            Icons.soup_kitchen_rounded,
-            color: Colors.white,
-            size: size * 0.48,
-          ),
-        ),
-      ),
+      child: mark,
     );
   }
 }
@@ -443,11 +454,18 @@ class LarderRecipeImage extends StatelessWidget {
       width: width,
       height: height,
       color: LarderColors.surfaceWarm,
-      child: const Center(
-        child: Icon(
-          Icons.restaurant_menu_rounded,
-          color: LarderColors.terracotta,
-          size: 30,
+      child: Center(
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(12),
+          child: Opacity(
+            opacity: 0.72,
+            child: Image.asset(
+              'assets/icons/app_icon.png',
+              width: 38,
+              height: 38,
+              fit: BoxFit.cover,
+            ),
+          ),
         ),
       ),
     );
@@ -480,9 +498,9 @@ class LarderPrimaryButton extends StatelessWidget {
       onTap: onPressed,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 200),
-        height: 54,
+        constraints: const BoxConstraints(minHeight: 54),
         width: double.infinity,
-        padding: const EdgeInsets.symmetric(horizontal: 22),
+        padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         decoration: BoxDecoration(
           color: onPressed == null ? bg.withValues(alpha: 0.5) : bg,
           borderRadius: BorderRadius.circular(28),
@@ -507,12 +525,15 @@ class LarderPrimaryButton extends StatelessWidget {
             Flexible(
               child: Text(
                 label,
-                maxLines: 1,
+                maxLines: 2,
+                textAlign: TextAlign.center,
+                softWrap: true,
                 overflow: TextOverflow.ellipsis,
                 style: LarderTheme.sans(
-                  size: 15,
+                  size: 14.5,
                   weight: FontWeight.w600,
                   color: fg,
+                  height: 1.25,
                 ),
               ),
             ),

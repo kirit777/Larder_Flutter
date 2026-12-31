@@ -105,13 +105,20 @@ class _IntroFlowScreenState extends State<IntroFlowScreen> {
                   AnimatedSwitcher(
                     duration: const Duration(milliseconds: 220),
                     child: _currentPage == 0
-                        ? Text(
-                            loc.t('app_name'),
+                        ? Row(
                             key: const ValueKey('brand'),
-                            style: LarderTheme.serif(
-                              size: 20,
-                              color: LarderColors.terracotta,
-                            ),
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              const LarderLogoMark(size: 30, pulse: false),
+                              const SizedBox(width: 8),
+                              Text(
+                                loc.t('app_name'),
+                                style: LarderTheme.serif(
+                                  size: 20,
+                                  color: LarderColors.terracotta,
+                                ),
+                              ),
+                            ],
                           )
                         : LarderCircleButton(
                             key: const ValueKey('back'),
@@ -160,23 +167,9 @@ class _IntroFlowScreenState extends State<IntroFlowScreen> {
                                 ),
                                 child: ClipRRect(
                                   borderRadius: BorderRadius.circular(23),
-                                  child: Stack(
-                                    fit: StackFit.expand,
-                                    children: [
-                                      Image.asset(
-                                        slide.assetPath,
-                                        fit: BoxFit.cover,
-                                      ),
-                                      // Subtle decorative watermark until user swaps custom artwork
-                                      Center(
-                                        child: Icon(
-                                          slide.badgeIcon,
-                                          size: 54,
-                                          color: LarderColors.terracotta
-                                              .withValues(alpha: 0.22),
-                                        ),
-                                      ),
-                                    ],
+                                  child: Image.asset(
+                                    slide.assetPath,
+                                    fit: BoxFit.cover,
                                   ),
                                 ),
                               ),
@@ -199,12 +192,16 @@ class _IntroFlowScreenState extends State<IntroFlowScreen> {
                                       color: LarderColors.sageDark,
                                     ),
                                     const SizedBox(width: 6),
-                                    Text(
-                                      loc.t(slide.badgeKey),
-                                      style: LarderTheme.sans(
-                                        size: 12,
-                                        weight: FontWeight.w600,
-                                        color: LarderColors.sageDark,
+                                    Flexible(
+                                      child: Text(
+                                        loc.t(slide.badgeKey),
+                                        maxLines: 1,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: LarderTheme.sans(
+                                          size: 12,
+                                          weight: FontWeight.w600,
+                                          color: LarderColors.sageDark,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -216,7 +213,7 @@ class _IntroFlowScreenState extends State<IntroFlowScreen> {
                                 style: LarderTheme.serif(
                                   size: Responsive.isCompactPhone(context) ? 26 : 30,
                                   weight: FontWeight.w700,
-                                  height: 1.15,
+                                  height: 1.24,
                                 ),
                               ),
                               const SizedBox(height: 12),

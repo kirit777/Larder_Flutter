@@ -1,10 +1,11 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:uuid/uuid.dart';
+import '../models/catalog_models.dart';
 import '../models/recipe_models.dart';
+import '../services/image_cache_service.dart';
 import '../services/local_storage_service.dart';
 import '../services/recipe_api_service.dart';
-import '../services/image_cache_service.dart';
 
 class PantryMatchResult {
   final int matchedCount;
@@ -26,8 +27,13 @@ class AppProvider extends ChangeNotifier {
   final RecipeApiService _api = RecipeApiService();
   final Uuid _uuid = const Uuid();
 
+  static const int _pageSize = 20;
+
+  Future<void>? _initFuture;
   bool _isInitialized = false;
   bool _isLoadingRecipes = false;
+  bool _isLoadingMore = false;
+  bool _hasMoreRecipes = true;
   bool _isSearching = false;
   bool _isPremiumDemo = false;
   String? _recipeError;
@@ -48,6 +54,8 @@ class AppProvider extends ChangeNotifier {
 
   bool get isInitialized => _isInitialized;
   bool get isLoadingRecipes => _isLoadingRecipes;
+  bool get isLoadingMore => _isLoadingMore;
+  bool get hasMoreRecipes => _hasMoreRecipes;
   bool get isSearching => _isSearching;
   bool get isPremiumDemo => _isPremiumDemo;
   String? get recipeError => _recipeError;
@@ -61,7 +69,7 @@ class AppProvider extends ChangeNotifier {
   List<GroceryItem> get groceries => List.unmodifiable(_groceries);
   bool get supportsRemoteSubmission => _api.supportsRemoteSubmission;
 
-  /// Combines user-created recipes (saved on phone) with live API recipes.
+  /// Combines user-created recipes (saved on phone) with loaded API recipes.
   List<Recipe> get allRecipes => [..._userRecipes, ..._apiRecipes];
 
   List<Recipe> get displayedRecipes {
@@ -112,7 +120,12 @@ class AppProvider extends ChangeNotifier {
   int get uncheckedGroceryCount =>
       _groceries.where((g) => !g.isChecked).length;
 
-  Future<void> initialize() async {
+  Future<void> initialize() {
+    _initFuture ??= _runInitialize();
+    return _initFuture!;
+  }
+
+  Future<void> _runInitialize() async {
     final results = await Future.wait([
       _storage.loadProfile(),
       _storage.loadLanguageCode(),
@@ -138,25 +151,63 @@ class AppProvider extends ChangeNotifier {
     _isInitialized = true;
     notifyListeners();
 
-    await refreshRecipes();
+    // Fetch first 20 recipes in the background so SplashScreen never stalls
+    unawaited(refreshRecipes());
   }
 
   Future<void> refreshRecipes() async {
+    if (_isLoadingRecipes) return;
     _isLoadingRecipes = true;
     _recipeError = null;
+    _api.resetPagination();
+    _hasMoreRecipes = true;
     notifyListeners();
+
     try {
-      final fetched = await _api.fetchInitialRecipes();
-      _apiRecipes = fetched;
+      final page = await _api.fetchNextPage(pageSize: _pageSize);
+      _apiRecipes = page.recipes;
+      _hasMoreRecipes = page.hasMore;
       _recipeError = null;
       _syncGroceriesFromMealPlan();
-      unawaited(LarderImageCache.prewarmUrls(fetched.map((r) => r.imageUrl)));
+      unawaited(LarderImageCache.prewarmUrls(page.recipes.map((r) => r.imageUrl)));
     } catch (e) {
       if (_apiRecipes.isEmpty) {
         _recipeError = e.toString().replaceFirst('Exception: ', '');
       }
     } finally {
       _isLoadingRecipes = false;
+      notifyListeners();
+    }
+  }
+
+  Future<void> loadMoreRecipes() async {
+    if (_isLoadingMore ||
+        _isLoadingRecipes ||
+        !_hasMoreRecipes ||
+        _searchQuery.trim().isNotEmpty) {
+      return;
+    }
+
+    _isLoadingMore = true;
+    notifyListeners();
+
+    try {
+      final existingIds = _apiRecipes.map((r) => r.id).toSet();
+      final page = await _api.fetchNextPage(
+        pageSize: _pageSize,
+        excludeIds: existingIds,
+      );
+      if (page.recipes.isNotEmpty) {
+        _apiRecipes = [..._apiRecipes, ...page.recipes];
+        unawaited(
+          LarderImageCache.prewarmUrls(page.recipes.map((r) => r.imageUrl)),
+        );
+      }
+      _hasMoreRecipes = page.hasMore && page.recipes.isNotEmpty;
+    } catch (_) {
+      // Keep already loaded recipes intact if a subsequent page fails
+    } finally {
+      _isLoadingMore = false;
       notifyListeners();
     }
   }
@@ -183,6 +234,66 @@ class AppProvider extends ChangeNotifier {
         notifyListeners();
       }
     });
+  }
+
+  Future<List<Recipe>> fetchCuisineRecipes(
+    CuisineItem cuisine, {
+    bool forceRefresh = false,
+  }) async {
+    final apiList = await _api.fetchRecipesByCuisine(
+      cuisine,
+      forceRefresh: forceRefresh,
+    );
+    final areaLower = cuisine.mealDbArea.toLowerCase();
+    final matchingLocal = _userRecipes.where((r) {
+      return r.area.toLowerCase() == areaLower ||
+          r.tags.any((t) => t.toLowerCase() == areaLower);
+    }).toList();
+
+    final seen = <String>{};
+    final merged = <Recipe>[];
+    for (final r in [...matchingLocal, ...apiList]) {
+      if (seen.add(r.id)) merged.add(r);
+    }
+    unawaited(LarderImageCache.prewarmUrls(merged.map((r) => r.imageUrl)));
+    return merged;
+  }
+
+  Future<List<Recipe>> fetchCategoryRecipes(
+    FoodCategoryItem category, {
+    bool forceRefresh = false,
+  }) async {
+    final apiList = await _api.fetchRecipesByCategory(
+      category,
+      forceRefresh: forceRefresh,
+    );
+    final matchingLocal = _userRecipes.where((r) {
+      final hay = '${r.title} ${r.category} ${r.tags.join(' ')}'.toLowerCase();
+      if (category.strictKeywords.isNotEmpty) {
+        return category.strictKeywords.any((kw) => hay.contains(kw.toLowerCase()));
+      }
+      return category.mealDbCategory != null &&
+          r.category.toLowerCase() == category.mealDbCategory!.toLowerCase();
+    }).toList();
+
+    final seen = <String>{};
+    final merged = <Recipe>[];
+    for (final r in [...matchingLocal, ...apiList]) {
+      if (seen.add(r.id)) merged.add(r);
+    }
+    unawaited(LarderImageCache.prewarmUrls(merged.map((r) => r.imageUrl)));
+    return merged;
+  }
+
+  Future<Recipe?> fetchSurpriseRecipe() async {
+    final random = await _api.fetchRandomRecipe();
+    if (random != null) {
+      unawaited(LarderImageCache.prewarmUrls([random.imageUrl]));
+      return random;
+    }
+    if (allRecipes.isEmpty) return null;
+    final idx = DateTime.now().millisecondsSinceEpoch % allRecipes.length;
+    return allRecipes[idx];
   }
 
   Recipe? findRecipeById(String id) {

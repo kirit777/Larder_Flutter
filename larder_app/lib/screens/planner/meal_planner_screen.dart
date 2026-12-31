@@ -339,20 +339,24 @@ class _MealPlannerScreenState extends State<MealPlannerScreen> {
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 220),
           curve: Curves.easeOutCubic,
-          padding: const EdgeInsets.symmetric(vertical: 11),
+          padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 11),
           decoration: BoxDecoration(
             color: active ? LarderColors.terracotta : Colors.transparent,
             borderRadius: BorderRadius.circular(22),
           ),
-          child: Text(
-            label,
-            textAlign: TextAlign.center,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: LarderTheme.sans(
-              size: 13,
-              weight: FontWeight.w700,
-              color: active ? Colors.white : LarderColors.textSecondary,
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: LarderTheme.sans(
+                  size: 13,
+                  weight: FontWeight.w700,
+                  color: active ? Colors.white : LarderColors.textSecondary,
+                ),
+              ),
             ),
           ),
         ),
@@ -422,17 +426,22 @@ class _MealPlannerScreenState extends State<MealPlannerScreen> {
                 child: Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    Text(
-                      _formatDateLabel(dateIso),
-                      style: LarderTheme.mono(
-                        size: 11,
-                        weight: FontWeight.w700,
-                        color: index == 0
-                            ? LarderColors.terracotta
-                            : LarderColors.textMuted,
-                        letterSpacing: 0.8,
+                    Expanded(
+                      child: Text(
+                        _formatDateLabel(dateIso),
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: LarderTheme.mono(
+                          size: 11,
+                          weight: FontWeight.w700,
+                          color: index == 0
+                              ? LarderColors.terracotta
+                              : LarderColors.textMuted,
+                          letterSpacing: 0.8,
+                        ),
                       ),
                     ),
+                    const SizedBox(width: 8),
                     if (index == 0)
                       Builder(builder: (_) {
                         final firstRecipe =
@@ -586,25 +595,32 @@ class _MealPlannerScreenState extends State<MealPlannerScreen> {
                     ),
                   ),
                   const SizedBox(width: 10),
-                  LarderPressScale(
-                    onTap: () {
-                      provider.addManualGroceryItem(_groceryInput.text);
-                      _groceryInput.clear();
-                    },
-                    child: Container(
-                      height: 48,
-                      padding: const EdgeInsets.symmetric(horizontal: 18),
-                      decoration: BoxDecoration(
-                        color: LarderColors.terracotta,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      alignment: Alignment.center,
-                      child: Text(
-                        loc.t('add'),
-                        style: LarderTheme.sans(
-                          size: 13.5,
-                          weight: FontWeight.w700,
-                          color: Colors.white,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 118),
+                    child: LarderPressScale(
+                      onTap: () {
+                        provider.addManualGroceryItem(_groceryInput.text);
+                        _groceryInput.clear();
+                      },
+                      child: Container(
+                        height: 48,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        decoration: BoxDecoration(
+                          color: LarderColors.terracotta,
+                          borderRadius: BorderRadius.circular(14),
+                        ),
+                        alignment: Alignment.center,
+                        child: FittedBox(
+                          fit: BoxFit.scaleDown,
+                          child: Text(
+                            loc.t('add'),
+                            maxLines: 1,
+                            style: LarderTheme.sans(
+                              size: 13.5,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
                         ),
                       ),
                     ),

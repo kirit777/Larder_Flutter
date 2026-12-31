@@ -358,6 +358,63 @@ class Recipe {
       createdAt: DateTime.now(),
     );
   }
+
+  factory Recipe.fromCocktailDbJson(Map<String, dynamic> json) {
+    final ingredients = <RecipeIngredient>[];
+    for (int i = 1; i <= 15; i++) {
+      final name = (json['strIngredient$i'] ?? '').toString().trim();
+      final measure = (json['strMeasure$i'] ?? '').toString().trim();
+      if (name.isNotEmpty) {
+        ingredients.add(RecipeIngredient(name: name, measure: measure));
+      }
+    }
+
+    final rawInstructions = (json['strInstructions'] ?? '').toString().trim();
+    final sentences = rawInstructions
+        .split(RegExp(r'(?<=[.!?])\s+|\r?\n+'))
+        .map((s) => s.trim())
+        .where((s) => s.length > 6)
+        .toList();
+
+    final steps = <RecipeStep>[];
+    final count = sentences.isEmpty ? 1 : sentences.length.clamp(1, 6);
+    for (int i = 0; i < count; i++) {
+      final text = sentences.isEmpty
+          ? 'Blend all ingredients together until smooth, creamy, and chilled. Serve immediately.'
+          : sentences[i];
+      steps.add(RecipeStep(
+        stepNumber: i + 1,
+        title: i == 0 ? 'Blend ingredients' : 'Step ${i + 1}',
+        instruction: text,
+        durationSeconds: 60,
+        ingredientsUsed: i == 0
+            ? ingredients.take(3).map((e) => '${e.measure} ${e.name}'.trim()).toList()
+            : const [],
+      ));
+    }
+
+    final idStr = (json['idDrink'] ?? '').toString();
+    final hash = idStr.codeUnits.fold<int>(0, (a, b) => a + b);
+
+    return Recipe(
+      id: 'cdb_$idStr',
+      title: (json['strDrink'] ?? 'Creamy Shake').toString().trim(),
+      description:
+          'Refreshing non-alcoholic shake crafted with ${ingredients.take(3).map((e) => e.name.toLowerCase()).join(', ')}.',
+      imageUrl: (json['strDrinkThumb'] ?? '').toString(),
+      prepMinutes: 5 + (hash % 6),
+      difficulty: 'Easy',
+      calories: 210 + (hash % 150),
+      defaultServings: 2,
+      category: 'Milkshakes',
+      area: 'Cafe',
+      tags: const ['Milkshakes', 'Under 30 min'],
+      ingredients: ingredients,
+      steps: steps,
+      isUserCreated: false,
+      createdAt: DateTime.now(),
+    );
+  }
 }
 
 class UserProfile {

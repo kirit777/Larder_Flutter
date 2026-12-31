@@ -313,16 +313,26 @@ class SavedCollectionsScreen extends StatelessWidget {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          loc.t('cookbooks'),
-                          style: LarderTheme.serif(size: 20),
+                        Expanded(
+                          child: Text(
+                            loc.t('cookbooks'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LarderTheme.serif(size: 20),
+                          ),
                         ),
-                        Text(
-                          '$sharedCount ${loc.t('shared').toLowerCase()}',
-                          style: LarderTheme.sans(
-                            size: 12,
-                            weight: FontWeight.w600,
-                            color: LarderColors.terracotta,
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            '$sharedCount ${loc.t('shared').toLowerCase()}',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: LarderTheme.sans(
+                              size: 12,
+                              weight: FontWeight.w600,
+                              color: LarderColors.terracotta,
+                            ),
                           ),
                         ),
                       ],
@@ -388,7 +398,7 @@ class SavedCollectionsScreen extends StatelessWidget {
                           crossAxisCount: isTablet ? 3 : 2,
                           crossAxisSpacing: 12,
                           mainAxisSpacing: 12,
-                          mainAxisExtent: 204,
+                          mainAxisExtent: 222,
                         ),
                         itemBuilder: (context, index) {
                           final book = cookbooks[index];

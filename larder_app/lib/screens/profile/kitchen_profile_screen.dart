@@ -219,24 +219,31 @@ class KitchenProfileScreen extends StatelessWidget {
               ),
             ),
             const SizedBox(width: 8),
-            LarderPressScale(
-              onTap: () => _showEditProfileSheet(context, provider, loc),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 7,
-                ),
-                decoration: BoxDecoration(
-                  color: LarderColors.background,
-                  borderRadius: BorderRadius.circular(18),
-                  border: Border.all(color: LarderColors.border),
-                ),
-                child: Text(
-                  loc.t('edit'),
-                  style: LarderTheme.sans(
-                    size: 12,
-                    weight: FontWeight.w600,
-                    color: LarderColors.terracotta,
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 108),
+              child: LarderPressScale(
+                onTap: () => _showEditProfileSheet(context, provider, loc),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 13,
+                    vertical: 7,
+                  ),
+                  decoration: BoxDecoration(
+                    color: LarderColors.background,
+                    borderRadius: BorderRadius.circular(18),
+                    border: Border.all(color: LarderColors.border),
+                  ),
+                  child: FittedBox(
+                    fit: BoxFit.scaleDown,
+                    child: Text(
+                      loc.t('edit'),
+                      maxLines: 1,
+                      style: LarderTheme.sans(
+                        size: 12,
+                        weight: FontWeight.w600,
+                        color: LarderColors.terracotta,
+                      ),
+                    ),
                   ),
                 ),
               ),

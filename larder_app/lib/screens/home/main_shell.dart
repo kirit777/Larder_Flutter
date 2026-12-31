@@ -19,14 +19,32 @@ class MainShell extends StatefulWidget {
   State<MainShell> createState() => _MainShellState();
 }
 
-class _MainShellState extends State<MainShell> {
+class _MainShellState extends State<MainShell>
+    with SingleTickerProviderStateMixin {
   int _currentIndex = 0;
   late final List<Widget> _pages;
+  late final AnimationController _tabAnim;
+  late final Animation<double> _fadeAnim;
+  late final Animation<Offset> _slideAnim;
 
   @override
   void initState() {
     super.initState();
     _pages = widget.tabBuilders.map((builder) => builder(_switchTab)).toList();
+    _tabAnim = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 220),
+      value: 1.0,
+    );
+    _fadeAnim = Tween<double>(begin: 0.78, end: 1.0).animate(
+      CurvedAnimation(parent: _tabAnim, curve: Curves.easeOutCubic),
+    );
+    _slideAnim = Tween<Offset>(
+      begin: const Offset(0, 0.015),
+      end: Offset.zero,
+    ).animate(
+      CurvedAnimation(parent: _tabAnim, curve: Curves.easeOutCubic),
+    );
   }
 
   void _switchTab(int index) {
@@ -34,6 +52,13 @@ class _MainShellState extends State<MainShell> {
     if (index < 0 || index >= _pages.length) return;
     HapticFeedback.selectionClick();
     setState(() => _currentIndex = index);
+    _tabAnim.forward(from: 0.0);
+  }
+
+  @override
+  void dispose() {
+    _tabAnim.dispose();
+    super.dispose();
   }
 
   @override
@@ -64,27 +89,15 @@ class _MainShellState extends State<MainShell> {
       ),
     ];
 
-    final body = Stack(
-      children: List.generate(_pages.length, (i) {
-        final active = i == _currentIndex;
-        return IgnorePointer(
-          ignoring: !active,
-          child: TickerMode(
-            enabled: active,
-            child: AnimatedOpacity(
-              opacity: active ? 1.0 : 0.0,
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeOutCubic,
-              child: AnimatedSlide(
-                offset: active ? Offset.zero : const Offset(0, 0.02),
-                duration: const Duration(milliseconds: 280),
-                curve: Curves.easeOutCubic,
-                child: _pages[i],
-              ),
-            ),
-          ),
-        );
-      }),
+    final body = FadeTransition(
+      opacity: _fadeAnim,
+      child: SlideTransition(
+        position: _slideAnim,
+        child: IndexedStack(
+          index: _currentIndex,
+          children: _pages,
+        ),
+      ),
     );
 
     if (isTablet) {
@@ -93,7 +106,7 @@ class _MainShellState extends State<MainShell> {
         body: Row(
           children: [
             Container(
-              width: Responsive.isLargeTablet(context) ? 104 : 88,
+              width: Responsive.isLargeTablet(context) ? 116 : 98,
               decoration: const BoxDecoration(
                 color: LarderColors.surface,
                 border: BorderDirectional(
@@ -104,7 +117,7 @@ class _MainShellState extends State<MainShell> {
                 child: Column(
                   children: [
                     const SizedBox(height: 18),
-                    const LarderLogoMark(size: 44),
+                    const LarderLogoMark(size: 44, pulse: false),
                     const SizedBox(height: 24),
                     Expanded(
                       child: NavigationRail(
@@ -136,7 +149,7 @@ class _MainShellState extends State<MainShell> {
                               (item) => NavigationRailDestination(
                                 icon: Icon(item.icon),
                                 selectedIcon: Icon(item.activeIcon),
-                                label: Text(item.label),
+                                label: FittedBox(fit: BoxFit.scaleDown, child: Text(item.label, maxLines: 1)),
                               ),
                             )
                             .toList(),
@@ -174,64 +187,75 @@ class _MainShellState extends State<MainShell> {
         ),
         child: SafeArea(
           top: false,
-          child: SizedBox(
-            height: 66,
-            child: Row(
-              children: List.generate(navItems.length, (index) {
-                final item = navItems[index];
-                final selected = index == _currentIndex;
-                return Expanded(
-                  child: InkWell(
-                    onTap: () => _switchTab(index),
-                    splashColor: LarderColors.terracottaSoft,
-                    highlightColor: Colors.transparent,
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 240),
-                          curve: Curves.easeOutBack,
-                          padding: EdgeInsets.symmetric(
-                            horizontal: selected ? 16 : 10,
-                            vertical: 4,
-                          ),
-                          decoration: BoxDecoration(
-                            color: selected
-                                ? LarderColors.terracottaSoft
-                                : Colors.transparent,
-                            borderRadius: BorderRadius.circular(14),
-                          ),
-                          child: AnimatedScale(
-                            scale: selected ? 1.12 : 1.0,
-                            duration: const Duration(milliseconds: 220),
-                            curve: Curves.easeOutBack,
-                            child: Icon(
-                              selected ? item.activeIcon : item.icon,
-                              size: 22,
-                              color: selected
-                                  ? LarderColors.terracotta
-                                  : LarderColors.textMuted,
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(minHeight: 68),
+            child: Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 6),
+              child: Row(
+                children: List.generate(navItems.length, (index) {
+                  final item = navItems[index];
+                  final selected = index == _currentIndex;
+                  return Expanded(
+                    child: InkWell(
+                      onTap: () => _switchTab(index),
+                      borderRadius: BorderRadius.circular(14),
+                      splashColor: LarderColors.terracottaSoft,
+                      highlightColor: Colors.transparent,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            AnimatedContainer(
+                              duration: const Duration(milliseconds: 220),
+                              curve: Curves.easeOutBack,
+                              padding: EdgeInsets.symmetric(
+                                horizontal: selected ? 16 : 10,
+                                vertical: 4,
+                              ),
+                              decoration: BoxDecoration(
+                                color: selected
+                                    ? LarderColors.terracottaSoft
+                                    : Colors.transparent,
+                                borderRadius: BorderRadius.circular(14),
+                              ),
+                              child: AnimatedScale(
+                                scale: selected ? 1.12 : 1.0,
+                                duration: const Duration(milliseconds: 200),
+                                curve: Curves.easeOutBack,
+                                child: Icon(
+                                  selected ? item.activeIcon : item.icon,
+                                  size: 22,
+                                  color: selected
+                                      ? LarderColors.terracotta
+                                      : LarderColors.textMuted,
+                                ),
+                              ),
                             ),
-                          ),
+                            const SizedBox(height: 4),
+                            FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                item.label,
+                                maxLines: 1,
+                                style: LarderTheme.sans(
+                                  size: 11,
+                                  weight: selected ? FontWeight.w700 : FontWeight.w500,
+                                  color: selected
+                                      ? LarderColors.terracotta
+                                      : LarderColors.textMuted,
+                                  height: 1.2,
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        const SizedBox(height: 3),
-                        Text(
-                          item.label,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: LarderTheme.sans(
-                            size: 11,
-                            weight: selected ? FontWeight.w700 : FontWeight.w500,
-                            color: selected
-                                ? LarderColors.terracotta
-                                : LarderColors.textMuted,
-                          ),
-                        ),
-                      ],
+                      ),
                     ),
-                  ),
-                );
-              }),
+                  );
+                }),
+              ),
             ),
           ),
         ),

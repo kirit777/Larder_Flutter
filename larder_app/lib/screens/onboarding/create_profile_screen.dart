@@ -150,7 +150,7 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                         delayMs: 40,
                         child: Text(
                           loc.t('create_profile_title'),
-                          style: LarderTheme.serif(size: 30, height: 1.15),
+                          style: LarderTheme.serif(size: 30, height: 1.24),
                         ),
                       ),
                       const SizedBox(height: 8),
@@ -244,7 +244,10 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                                 onTap: () => setState(() => _comfortLevel = option),
                                 child: AnimatedContainer(
                                   duration: const Duration(milliseconds: 200),
-                                  padding: const EdgeInsets.symmetric(vertical: 11),
+                                  padding: const EdgeInsets.symmetric(
+                                    horizontal: 8,
+                                    vertical: 11,
+                                  ),
                                   decoration: BoxDecoration(
                                     color: selected
                                         ? LarderColors.terracotta
@@ -256,17 +259,21 @@ class _CreateProfileScreenState extends State<CreateProfileScreen> {
                                           : LarderColors.border,
                                     ),
                                   ),
-                                  child: Text(
-                                    _localizedComfort(loc, option),
-                                    textAlign: TextAlign.center,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                    style: LarderTheme.sans(
-                                      size: 13,
-                                      weight: FontWeight.w600,
-                                      color: selected
-                                          ? Colors.white
-                                          : LarderColors.textPrimary,
+                                  child: Center(
+                                    child: FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      child: Text(
+                                        _localizedComfort(loc, option),
+                                        textAlign: TextAlign.center,
+                                        maxLines: 1,
+                                        style: LarderTheme.sans(
+                                          size: 13,
+                                          weight: FontWeight.w600,
+                                          color: selected
+                                              ? Colors.white
+                                              : LarderColors.textPrimary,
+                                        ),
+                                      ),
                                     ),
                                   ),
                                 ),

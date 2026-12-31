@@ -134,22 +134,29 @@ class _PantryScreenState extends State<PantryScreen> {
                           ),
                         ),
                         const SizedBox(width: 10),
-                        LarderPressScale(
-                          onTap: () => _handleAdd(provider),
-                          child: Container(
-                            height: 48,
-                            padding: const EdgeInsets.symmetric(horizontal: 20),
-                            decoration: BoxDecoration(
-                              color: LarderColors.terracotta,
-                              borderRadius: BorderRadius.circular(24),
-                            ),
-                            alignment: Alignment.center,
-                            child: Text(
-                              loc.t('add'),
-                              style: LarderTheme.sans(
-                                size: 13.5,
-                                weight: FontWeight.w700,
-                                color: Colors.white,
+                        ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 118),
+                          child: LarderPressScale(
+                            onTap: () => _handleAdd(provider),
+                            child: Container(
+                              height: 48,
+                              padding: const EdgeInsets.symmetric(horizontal: 18),
+                              decoration: BoxDecoration(
+                                color: LarderColors.terracotta,
+                                borderRadius: BorderRadius.circular(24),
+                              ),
+                              alignment: Alignment.center,
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  loc.t('add'),
+                                  maxLines: 1,
+                                  style: LarderTheme.sans(
+                                    size: 13.5,
+                                    weight: FontWeight.w700,
+                                    color: Colors.white,
+                                  ),
+                                ),
                               ),
                             ),
                           ),
@@ -235,15 +242,25 @@ class _PantryScreenState extends State<PantryScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
                       children: [
-                        Text(
-                          loc.t('ready_to_cook'),
-                          style: LarderTheme.serif(size: 21),
+                        Expanded(
+                          child: Text(
+                            loc.t('ready_to_cook'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: LarderTheme.serif(size: 21),
+                          ),
                         ),
-                        Text(
-                          loc.t('sorted_by_match'),
-                          style: LarderTheme.sans(
-                            size: 12,
-                            color: LarderColors.textMuted,
+                        const SizedBox(width: 10),
+                        Flexible(
+                          child: Text(
+                            loc.t('sorted_by_match'),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            textAlign: TextAlign.end,
+                            style: LarderTheme.sans(
+                              size: 12,
+                              color: LarderColors.textMuted,
+                            ),
                           ),
                         ),
                       ],
@@ -280,7 +297,7 @@ class _PantryScreenState extends State<PantryScreen> {
                             crossAxisCount: 2,
                             crossAxisSpacing: 12,
                             mainAxisSpacing: 10,
-                            mainAxisExtent: 86,
+                            mainAxisExtent: 94,
                           ),
                           itemBuilder: (context, index) => LarderFadeSlide(
                             delayMs: ((index % 6) * 50).clamp(0, 250),

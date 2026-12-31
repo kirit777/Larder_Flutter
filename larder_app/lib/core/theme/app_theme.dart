@@ -28,7 +28,7 @@ class LarderTheme {
     double size = 24,
     FontWeight weight = FontWeight.w700,
     Color color = LarderColors.textPrimary,
-    double height = 1.18,
+    double height = 1.28,
     double letterSpacing = -0.3,
   }) {
     return GoogleFonts.playfairDisplay(
@@ -44,7 +44,7 @@ class LarderTheme {
     double size = 14,
     FontWeight weight = FontWeight.w500,
     Color color = LarderColors.textPrimary,
-    double height = 1.4,
+    double height = 1.45,
     double letterSpacing = 0,
   }) {
     return GoogleFonts.plusJakartaSans(

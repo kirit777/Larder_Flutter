@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme/app_theme.dart';
@@ -16,35 +17,39 @@ class SplashScreen extends StatefulWidget {
 class _SplashScreenState extends State<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _progressController;
+  Timer? _autoNavTimer;
+  bool _hasNavigated = false;
 
   @override
   void initState() {
     super.initState();
     _progressController = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1400),
+      duration: const Duration(milliseconds: 1100),
     )..forward();
 
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      _checkExistingSession();
+      _prepareAndRoute();
     });
   }
 
-  Future<void> _checkExistingSession() async {
+  Future<void> _prepareAndRoute() async {
     final provider = context.read<AppProvider>();
-    if (!provider.isInitialized) {
-      await provider.initialize();
-    }
+    await provider.initialize();
     if (!mounted) return;
+
     if (provider.profile.onboardingCompleted) {
-      await Future.delayed(const Duration(milliseconds: 900));
-      if (!mounted) return;
-      Navigator.of(context).pushReplacementNamed('/home');
+      _autoNavTimer = Timer(const Duration(milliseconds: 1150), () {
+        if (!mounted || _hasNavigated) return;
+        _hasNavigated = true;
+        Navigator.of(context).pushReplacementNamed('/home');
+      });
     }
   }
 
   @override
   void dispose() {
+    _autoNavTimer?.cancel();
     _progressController.dispose();
     super.dispose();
   }
@@ -53,6 +58,8 @@ class _SplashScreenState extends State<SplashScreen>
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
     final provider = context.watch<AppProvider>();
+    final showFirstRunCta =
+        provider.isInitialized && !provider.profile.onboardingCompleted;
 
     return Scaffold(
       backgroundColor: LarderColors.background,
@@ -63,7 +70,7 @@ class _SplashScreenState extends State<SplashScreen>
             children: [
               const SizedBox(height: 18),
               LarderFadeSlide(
-                delayMs: 80,
+                delayMs: 60,
                 child: Text(
                   loc.t('tagline_caps'),
                   textAlign: TextAlign.center,
@@ -77,12 +84,12 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const Spacer(),
               LarderFadeSlide(
-                delayMs: 160,
+                delayMs: 120,
                 child: const LarderLogoMark(size: 80),
               ),
               const SizedBox(height: 24),
               LarderFadeSlide(
-                delayMs: 240,
+                delayMs: 180,
                 child: Text(
                   loc.t('app_name'),
                   style: LarderTheme.serif(
@@ -93,7 +100,7 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const SizedBox(height: 10),
               LarderFadeSlide(
-                delayMs: 320,
+                delayMs: 240,
                 child: ConstrainedBox(
                   constraints: const BoxConstraints(maxWidth: 250),
                   child: Text(
@@ -109,7 +116,7 @@ class _SplashScreenState extends State<SplashScreen>
               ),
               const SizedBox(height: 28),
               LarderFadeSlide(
-                delayMs: 380,
+                delayMs: 280,
                 child: AnimatedBuilder(
                   animation: _progressController,
                   builder: (context, _) {
@@ -122,7 +129,7 @@ class _SplashScreenState extends State<SplashScreen>
                       ),
                       alignment: AlignmentDirectional.centerStart,
                       child: FractionallySizedBox(
-                        widthFactor: 0.25 + (_progressController.value * 0.45),
+                        widthFactor: 0.15 + (_progressController.value * 0.85),
                         child: Container(
                           decoration: BoxDecoration(
                             color: LarderColors.sageDark,
@@ -135,25 +142,23 @@ class _SplashScreenState extends State<SplashScreen>
                 ),
               ),
               const Spacer(),
-              LarderFadeSlide(
-                delayMs: 440,
-                child: LarderPrimaryButton(
-                  label: loc.t('open_kitchen'),
-                  trailingIcon: Icons.arrow_forward_rounded,
-                  onPressed: provider.isInitialized
-                      ? () {
-                          if (provider.profile.onboardingCompleted) {
-                            Navigator.of(context).pushReplacementNamed('/home');
-                          } else {
-                            Navigator.of(context).pushReplacementNamed('/intro');
-                          }
-                        }
-                      : null,
+              if (showFirstRunCta) ...[
+                LarderFadeSlide(
+                  delayMs: 320,
+                  child: LarderPrimaryButton(
+                    label: loc.t('open_kitchen'),
+                    trailingIcon: Icons.arrow_forward_rounded,
+                    onPressed: () {
+                      if (_hasNavigated) return;
+                      _hasNavigated = true;
+                      Navigator.of(context).pushReplacementNamed('/intro');
+                    },
+                  ),
                 ),
-              ),
-              const SizedBox(height: 14),
+                const SizedBox(height: 14),
+              ],
               LarderFadeSlide(
-                delayMs: 500,
+                delayMs: 360,
                 child: Text(
                   loc.t('splash_footer'),
                   textAlign: TextAlign.center,

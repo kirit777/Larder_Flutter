@@ -22,6 +22,7 @@ class RecipeDetailScreen extends StatefulWidget {
 
 class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
   late int _servings;
+  int _activeTab = 0; // 0: Ingredients, 1: Read Recipe (Instructions)
 
   @override
   void initState() {
@@ -34,10 +35,19 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final ingList = r.ingredients
         .map((e) => '- ${e.measure} ${e.name}'.trim())
         .join('\n');
-    Share.share('${r.title}\n\n${r.description}\n\nIngredients:\n$ingList\n\nShared via Larder');
+    final stepList = r.steps
+        .map((s) => '${s.stepNumber}. ${s.instruction}')
+        .join('\n');
+    Share.share(
+      '${r.title}\n\n${r.description}\n\nIngredients:\n$ingList\n\nInstructions:\n$stepList\n\nShared via Larder',
+    );
   }
 
-  void _showAddToPlanSheet(BuildContext context, AppProvider provider, AppLocalizations loc) {
+  void _showAddToPlanSheet(
+    BuildContext context,
+    AppProvider provider,
+    AppLocalizations loc,
+  ) {
     String selectedMeal = 'Dinner';
     int selectedDayOffset = 0;
     final mealTypes = ['Breakfast', 'Brunch', 'Lunch', 'Dinner'];
@@ -163,6 +173,202 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
+  void _showSaveToCookbookSheet(
+    BuildContext context,
+    AppProvider provider,
+    AppLocalizations loc,
+  ) {
+    final newBookCtrl = TextEditingController();
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      backgroundColor: LarderColors.background,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setModalState) {
+          final books = context.watch<AppProvider>().cookbooks;
+          return SafeArea(
+            child: Padding(
+              padding: EdgeInsets.fromLTRB(
+                20,
+                14,
+                20,
+                MediaQuery.viewInsetsOf(ctx).bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Center(
+                    child: Container(
+                      width: 40,
+                      height: 4,
+                      decoration: BoxDecoration(
+                        color: LarderColors.border,
+                        borderRadius: BorderRadius.circular(4),
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 16),
+                  Text(
+                    loc.t('save_to_cookbook'),
+                    style: LarderTheme.serif(size: 22),
+                  ),
+                  const SizedBox(height: 14),
+                  if (books.isNotEmpty)
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(maxHeight: 220),
+                      child: ListView.separated(
+                        shrinkWrap: true,
+                        itemCount: books.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 8),
+                        itemBuilder: (_, i) {
+                          final book = books[i];
+                          final alreadyIn = book.recipeIds.contains(widget.recipe.id);
+                          return LarderPressScale(
+                            onTap: () async {
+                              await provider.addRecipeToCookbook(
+                                book.id,
+                                widget.recipe.id,
+                              );
+                              if (!provider.isRecipeSaved(widget.recipe.id)) {
+                                await provider.toggleSaveRecipe(widget.recipe.id);
+                              }
+                              if (ctx.mounted) Navigator.of(ctx).pop();
+                              if (context.mounted) {
+                                ScaffoldMessenger.of(context).showSnackBar(
+                                  SnackBar(
+                                    content: Text(
+                                      loc.t('added_to_cookbook', {'name': book.title}),
+                                    ),
+                                    backgroundColor: LarderColors.sageDark,
+                                  ),
+                                );
+                              }
+                            },
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 14,
+                                vertical: 13,
+                              ),
+                              decoration: BoxDecoration(
+                                color: alreadyIn
+                                    ? LarderColors.sageSoft
+                                    : LarderColors.surface,
+                                borderRadius: BorderRadius.circular(14),
+                                border: Border.all(
+                                  color: alreadyIn
+                                      ? LarderColors.sageDark
+                                      : LarderColors.border,
+                                ),
+                              ),
+                              child: Row(
+                                children: [
+                                  Icon(
+                                    Icons.menu_book_rounded,
+                                    size: 19,
+                                    color: alreadyIn
+                                        ? LarderColors.sageDark
+                                        : LarderColors.terracotta,
+                                  ),
+                                  const SizedBox(width: 12),
+                                  Expanded(
+                                    child: Text(
+                                      book.title,
+                                      style: LarderTheme.sans(
+                                        size: 14,
+                                        weight: FontWeight.w600,
+                                      ),
+                                    ),
+                                  ),
+                                  Icon(
+                                    alreadyIn
+                                        ? Icons.check_circle_rounded
+                                        : Icons.add_circle_outline_rounded,
+                                    size: 20,
+                                    color: alreadyIn
+                                        ? LarderColors.sageDark
+                                        : LarderColors.textMuted,
+                                  ),
+                                ],
+                              ),
+                            ),
+                          );
+                        },
+                      ),
+                    ),
+                  const SizedBox(height: 14),
+                  Row(
+                    children: [
+                      Expanded(
+                        child: TextField(
+                          controller: newBookCtrl,
+                          decoration: InputDecoration(
+                            hintText: loc.t('new_cookbook'),
+                            contentPadding: const EdgeInsets.symmetric(
+                              horizontal: 14,
+                              vertical: 12,
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 10),
+                      LarderPressScale(
+                        onTap: () async {
+                          final name = newBookCtrl.text.trim();
+                          if (name.isEmpty) return;
+                          await provider.createCookbook(name);
+                          final created = provider.cookbooks.last;
+                          await provider.addRecipeToCookbook(
+                            created.id,
+                            widget.recipe.id,
+                          );
+                          if (!provider.isRecipeSaved(widget.recipe.id)) {
+                            await provider.toggleSaveRecipe(widget.recipe.id);
+                          }
+                          if (ctx.mounted) Navigator.of(ctx).pop();
+                          if (context.mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(
+                                content: Text(
+                                  loc.t('added_to_cookbook', {'name': name}),
+                                ),
+                                backgroundColor: LarderColors.sageDark,
+                              ),
+                            );
+                          }
+                        },
+                        child: Container(
+                          height: 46,
+                          padding: const EdgeInsets.symmetric(horizontal: 18),
+                          decoration: BoxDecoration(
+                            color: LarderColors.terracotta,
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          alignment: Alignment.center,
+                          child: Text(
+                            loc.t('add'),
+                            style: LarderTheme.sans(
+                              size: 13.5,
+                              weight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final loc = AppLocalizations.of(context);
@@ -170,7 +376,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     final recipe = widget.recipe;
     final match = provider.matchForRecipe(recipe);
     final saved = provider.isRecipeSaved(recipe.id);
-    final isWide = Responsive.isTablet(context);
+    final isWide = Responsive.isTwoColumn(context);
 
     final heroSection = Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -221,7 +427,10 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
         const SizedBox(height: 12),
         Text(
           recipe.title,
-          style: LarderTheme.serif(size: 28, height: 1.15),
+          style: LarderTheme.serif(
+            size: Responsive.scaleFont(context, 28, tabletSize: 32),
+            height: 1.15,
+          ),
         ),
         const SizedBox(height: 8),
         Text(
@@ -260,15 +469,21 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
 
     final ingredientsSection = Column(
+      key: const ValueKey('tab_ingredients'),
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            Text(
-              loc.t('ingredients'),
-              style: LarderTheme.serif(size: 21),
+            Expanded(
+              child: Text(
+                loc.t('ingredients'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: LarderTheme.serif(size: 21),
+              ),
             ),
+            const SizedBox(width: 10),
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 4),
               decoration: BoxDecoration(
@@ -348,6 +563,210 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
             ),
           );
         }),
+        const SizedBox(height: 10),
+        LarderPressScale(
+          onTap: () => setState(() => _activeTab = 1),
+          child: Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 13),
+            decoration: BoxDecoration(
+              color: LarderColors.surfaceWarm,
+              borderRadius: BorderRadius.circular(16),
+              border: Border.all(color: LarderColors.border),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceBetween,
+              children: [
+                Expanded(
+                  child: Text(
+                    '${loc.t('read_recipe')} (${recipe.steps.length})',
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: LarderTheme.sans(
+                      size: 13.5,
+                      weight: FontWeight.w700,
+                      color: LarderColors.terracotta,
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                const Icon(
+                  Icons.arrow_forward_rounded,
+                  size: 18,
+                  color: LarderColors.terracotta,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
+    );
+
+    final instructionsSection = Column(
+      key: const ValueKey('tab_instructions'),
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Row(
+          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          children: [
+            Expanded(
+              child: Text(
+                loc.t('instructions'),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: LarderTheme.serif(size: 21),
+              ),
+            ),
+            const SizedBox(width: 10),
+            Flexible(
+              child: Text(
+                '${recipe.steps.length} ${loc.t('steps_label').toLowerCase()}',
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                textAlign: TextAlign.end,
+                style: LarderTheme.sans(
+                  size: 12,
+                  weight: FontWeight.w600,
+                  color: LarderColors.textMuted,
+                ),
+              ),
+            ),
+          ],
+        ),
+        const SizedBox(height: 14),
+        ...recipe.steps.map((step) {
+          final mins = (step.durationSeconds / 60).round();
+          return Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: LarderColors.surface,
+              borderRadius: BorderRadius.circular(18),
+              border: Border.all(color: LarderColors.border),
+            ),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Container(
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
+                      decoration: BoxDecoration(
+                        color: LarderColors.terracottaSoft,
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: Text(
+                        loc.t('step_label', {'n': '${step.stepNumber}'}),
+                        style: LarderTheme.mono(
+                          size: 11,
+                          weight: FontWeight.w700,
+                          color: LarderColors.terracotta,
+                        ),
+                      ),
+                    ),
+                    const Spacer(),
+                    if (mins > 0)
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(
+                            Icons.timer_outlined,
+                            size: 14,
+                            color: LarderColors.textMuted,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$mins ${loc.t('min_short')}',
+                            style: LarderTheme.sans(
+                              size: 12,
+                              weight: FontWeight.w600,
+                              color: LarderColors.textSecondary,
+                            ),
+                          ),
+                        ],
+                      ),
+                  ],
+                ),
+                if (step.title.isNotEmpty) ...[
+                  const SizedBox(height: 10),
+                  Text(
+                    step.title,
+                    style: LarderTheme.serif(size: 17, height: 1.2),
+                  ),
+                ],
+                const SizedBox(height: 8),
+                Text(
+                  step.instruction,
+                  style: LarderTheme.sans(
+                    size: 14,
+                    color: LarderColors.textSecondary,
+                    height: 1.6,
+                  ),
+                ),
+                if (step.ingredientsUsed.isNotEmpty) ...[
+                  const SizedBox(height: 12),
+                  Wrap(
+                    spacing: 6,
+                    runSpacing: 6,
+                    children: step.ingredientsUsed.map((ing) {
+                      return Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 5,
+                        ),
+                        decoration: BoxDecoration(
+                          color: LarderColors.surfaceWarm,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(color: LarderColors.borderSubtle),
+                        ),
+                        child: Text(
+                          ing,
+                          style: LarderTheme.sans(
+                            size: 11.5,
+                            weight: FontWeight.w600,
+                            color: LarderColors.textPrimary,
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ],
+              ],
+            ),
+          );
+        }),
+      ],
+    );
+
+    final sectionSwitcher = Container(
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: LarderColors.surfaceWarm,
+        borderRadius: BorderRadius.circular(24),
+        border: Border.all(color: LarderColors.border),
+      ),
+      child: Row(
+        children: [
+          _sectionPill('${loc.t('ingredients')} (${recipe.ingredients.length})', 0),
+          _sectionPill('${loc.t('read_recipe')} (${recipe.steps.length})', 1),
+        ],
+      ),
+    );
+
+    final rightTabContent = Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        sectionSwitcher,
+        const SizedBox(height: 18),
+        AnimatedSwitcher(
+          duration: const Duration(milliseconds: 240),
+          switchInCurve: Curves.easeOutCubic,
+          switchOutCurve: Curves.easeInCubic,
+          child: _activeTab == 0 ? ingredientsSection : instructionsSection,
+        ),
       ],
     );
 
@@ -372,6 +791,11 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   Row(
                     children: [
                       LarderCircleButton(
+                        icon: Icons.library_add_outlined,
+                        onTap: () => _showSaveToCookbookSheet(context, provider, loc),
+                      ),
+                      const SizedBox(width: 8),
+                      LarderCircleButton(
                         icon: saved
                             ? Icons.bookmark_rounded
                             : Icons.bookmark_border_rounded,
@@ -380,7 +804,7 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                             : LarderColors.textPrimary,
                         onTap: () => provider.toggleSaveRecipe(recipe.id),
                       ),
-                      const SizedBox(width: 10),
+                      const SizedBox(width: 8),
                       LarderCircleButton(
                         icon: Icons.ios_share_rounded,
                         onTap: _shareRecipe,
@@ -403,15 +827,15 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                           children: [
                             Expanded(flex: 5, child: heroSection),
                             const SizedBox(width: 28),
-                            Expanded(flex: 5, child: ingredientsSection),
+                            Expanded(flex: 5, child: rightTabContent),
                           ],
                         )
                       : Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
                             heroSection,
-                            const SizedBox(height: 24),
-                            ingredientsSection,
+                            const SizedBox(height: 22),
+                            rightTabContent,
                           ],
                         ),
                 ),
@@ -439,22 +863,29 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
                   ),
                   child: Row(
                     children: [
-                      LarderPressScale(
-                        onTap: () => _showAddToPlanSheet(context, provider, loc),
-                        child: Container(
-                          height: 52,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          decoration: BoxDecoration(
-                            color: LarderColors.sage,
-                            borderRadius: BorderRadius.circular(26),
-                          ),
-                          alignment: Alignment.center,
-                          child: Text(
-                            loc.t('plan'),
-                            style: LarderTheme.sans(
-                              size: 14,
-                              weight: FontWeight.w700,
-                              color: LarderColors.sageDark,
+                      ConstrainedBox(
+                        constraints: const BoxConstraints(minHeight: 54, maxWidth: 118),
+                        child: LarderPressScale(
+                          onTap: () => _showAddToPlanSheet(context, provider, loc),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 54),
+                            padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: LarderColors.sage,
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            alignment: Alignment.center,
+                            child: FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Text(
+                                loc.t('plan'),
+                                maxLines: 1,
+                                style: LarderTheme.sans(
+                                  size: 14,
+                                  weight: FontWeight.w700,
+                                  color: LarderColors.sageDark,
+                                ),
+                              ),
                             ),
                           ),
                         ),
@@ -481,30 +912,70 @@ class _RecipeDetailScreenState extends State<RecipeDetailScreen> {
     );
   }
 
+  Widget _sectionPill(String label, int index) {
+    final active = _activeTab == index;
+    return Expanded(
+      child: GestureDetector(
+        onTap: () => setState(() => _activeTab = index),
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 220),
+          curve: Curves.easeOutCubic,
+          padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 10),
+          decoration: BoxDecoration(
+            color: active ? LarderColors.terracotta : Colors.transparent,
+            borderRadius: BorderRadius.circular(20),
+          ),
+          child: Center(
+            child: FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                textAlign: TextAlign.center,
+                maxLines: 1,
+                style: LarderTheme.sans(
+                  size: 12.5,
+                  weight: FontWeight.w700,
+                  color: active ? Colors.white : LarderColors.textSecondary,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+
   Widget _metricCell(String label, String value) {
     return Expanded(
-      child: Column(
-        children: [
-          Text(
-            label,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: LarderTheme.sans(
-              size: 11,
-              color: LarderColors.textMuted,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 6),
+        child: Column(
+          children: [
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                label,
+                maxLines: 1,
+                style: LarderTheme.sans(
+                  size: 11,
+                  color: LarderColors.textMuted,
+                ),
+              ),
             ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            value,
-            maxLines: 1,
-            overflow: TextOverflow.ellipsis,
-            style: LarderTheme.sans(
-              size: 14,
-              weight: FontWeight.w700,
+            const SizedBox(height: 3),
+            FittedBox(
+              fit: BoxFit.scaleDown,
+              child: Text(
+                value,
+                maxLines: 1,
+                style: LarderTheme.sans(
+                  size: 14,
+                  weight: FontWeight.w700,
+                ),
+              ),
             ),
-          ),
-        ],
+          ],
+        ),
       ),
     );
   }

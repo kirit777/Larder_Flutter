@@ -229,63 +229,79 @@ class _GuidedCookingScreenState extends State<GuidedCookingScreen> {
                     onTap: () => Navigator.of(context).maybePop(),
                   ),
                   Expanded(
-                    child: Text(
-                      loc.t('step_of', {
-                        'current': '${_currentStepIndex + 1}',
-                        'total': '${_steps.length}',
-                      }),
-                      textAlign: TextAlign.center,
-                      style: LarderTheme.mono(
-                        size: 11.5,
-                        weight: FontWeight.w600,
-                        color: LarderColors.textMuted,
-                        letterSpacing: 1.2,
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 8),
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          loc.t('step_of', {
+                            'current': '${_currentStepIndex + 1}',
+                            'total': '${_steps.length}',
+                          }),
+                          textAlign: TextAlign.center,
+                          maxLines: 1,
+                          style: LarderTheme.mono(
+                            size: 11.5,
+                            weight: FontWeight.w600,
+                            color: LarderColors.textMuted,
+                            letterSpacing: 1.0,
+                          ),
+                        ),
                       ),
                     ),
                   ),
-                  LarderPressScale(
-                    onTap: _toggleHandsFree,
-                    child: AnimatedContainer(
-                      duration: const Duration(milliseconds: 220),
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 7,
-                      ),
-                      decoration: BoxDecoration(
-                        color: _handsFree
-                            ? LarderColors.sage
-                            : LarderColors.surface,
-                        borderRadius: BorderRadius.circular(20),
-                        border: Border.all(
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(maxWidth: 146),
+                    child: LarderPressScale(
+                      onTap: _toggleHandsFree,
+                      child: AnimatedContainer(
+                        duration: const Duration(milliseconds: 220),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 11,
+                          vertical: 7,
+                        ),
+                        decoration: BoxDecoration(
                           color: _handsFree
                               ? LarderColors.sage
-                              : LarderColors.border,
-                        ),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(
-                            _handsFree
-                                ? Icons.volume_up_rounded
-                                : Icons.volume_off_rounded,
-                            size: 14,
+                              : LarderColors.surface,
+                          borderRadius: BorderRadius.circular(20),
+                          border: Border.all(
                             color: _handsFree
-                                ? LarderColors.sageDark
-                                : LarderColors.textMuted,
+                                ? LarderColors.sage
+                                : LarderColors.border,
                           ),
-                          const SizedBox(width: 5),
-                          Text(
-                            loc.t('hands_free'),
-                            style: LarderTheme.sans(
-                              size: 11.5,
-                              weight: FontWeight.w700,
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _handsFree
+                                  ? Icons.volume_up_rounded
+                                  : Icons.volume_off_rounded,
+                              size: 14,
                               color: _handsFree
                                   ? LarderColors.sageDark
-                                  : LarderColors.textSecondary,
+                                  : LarderColors.textMuted,
                             ),
-                          ),
-                        ],
+                            const SizedBox(width: 5),
+                            Flexible(
+                              child: FittedBox(
+                                fit: BoxFit.scaleDown,
+                                child: Text(
+                                  loc.t('hands_free'),
+                                  maxLines: 1,
+                                  style: LarderTheme.sans(
+                                    size: 11.5,
+                                    weight: FontWeight.w700,
+                                    color: _handsFree
+                                        ? LarderColors.sageDark
+                                        : LarderColors.textSecondary,
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ),
                   ),
@@ -393,13 +409,17 @@ class _GuidedCookingScreenState extends State<GuidedCookingScreen> {
                                       ),
                                     ),
                                     const SizedBox(height: 4),
-                                    Text(
-                                      _formatClock(_remainingSeconds),
-                                      style: LarderTheme.mono(
-                                        size: 30,
-                                        weight: FontWeight.w700,
-                                        color: LarderColors.terracotta,
-                                        letterSpacing: 1.5,
+                                    FittedBox(
+                                      fit: BoxFit.scaleDown,
+                                      alignment: AlignmentDirectional.centerStart,
+                                      child: Text(
+                                        _formatClock(_remainingSeconds),
+                                        style: LarderTheme.mono(
+                                          size: 30,
+                                          weight: FontWeight.w700,
+                                          color: LarderColors.terracotta,
+                                          letterSpacing: 1.5,
+                                        ),
                                       ),
                                     ),
                                   ],
@@ -430,14 +450,21 @@ class _GuidedCookingScreenState extends State<GuidedCookingScreen> {
                                         color: Colors.white,
                                       ),
                                       const SizedBox(width: 6),
-                                      Text(
-                                        _isTimerRunning
-                                            ? loc.t('pause')
-                                            : loc.t('start'),
-                                        style: LarderTheme.sans(
-                                          size: 13.5,
-                                          weight: FontWeight.w700,
-                                          color: Colors.white,
+                                      ConstrainedBox(
+                                        constraints: const BoxConstraints(maxWidth: 88),
+                                        child: FittedBox(
+                                          fit: BoxFit.scaleDown,
+                                          child: Text(
+                                            _isTimerRunning
+                                                ? loc.t('pause')
+                                                : loc.t('start'),
+                                            maxLines: 1,
+                                            style: LarderTheme.sans(
+                                              size: 13.5,
+                                              weight: FontWeight.w700,
+                                              color: Colors.white,
+                                            ),
+                                          ),
                                         ),
                                       ),
                                     ],
@@ -518,38 +545,47 @@ class _GuidedCookingScreenState extends State<GuidedCookingScreen> {
                 padding: const EdgeInsets.only(top: 8, bottom: 18),
                 child: Row(
                   children: [
-                    LarderPressScale(
-                      onTap: _currentStepIndex > 0
-                          ? () => _goToStep(_currentStepIndex - 1)
-                          : null,
-                      child: AnimatedOpacity(
-                        opacity: _currentStepIndex > 0 ? 1.0 : 0.45,
-                        duration: const Duration(milliseconds: 180),
-                        child: Container(
-                          height: 54,
-                          padding: const EdgeInsets.symmetric(horizontal: 20),
-                          decoration: BoxDecoration(
-                            color: LarderColors.sage,
-                            borderRadius: BorderRadius.circular(28),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              const Icon(
-                                Icons.arrow_back_rounded,
-                                size: 17,
-                                color: LarderColors.sageDark,
-                              ),
-                              const SizedBox(width: 6),
-                              Text(
-                                loc.t('previous'),
-                                style: LarderTheme.sans(
-                                  size: 14,
-                                  weight: FontWeight.w700,
+                    ConstrainedBox(
+                      constraints: const BoxConstraints(minHeight: 54, maxWidth: 146),
+                      child: LarderPressScale(
+                        onTap: _currentStepIndex > 0
+                            ? () => _goToStep(_currentStepIndex - 1)
+                            : null,
+                        child: AnimatedOpacity(
+                          opacity: _currentStepIndex > 0 ? 1.0 : 0.45,
+                          duration: const Duration(milliseconds: 180),
+                          child: Container(
+                            constraints: const BoxConstraints(minHeight: 54),
+                            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                            decoration: BoxDecoration(
+                              color: LarderColors.sage,
+                              borderRadius: BorderRadius.circular(28),
+                            ),
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                const Icon(
+                                  Icons.arrow_back_rounded,
+                                  size: 17,
                                   color: LarderColors.sageDark,
                                 ),
-                              ),
-                            ],
+                                const SizedBox(width: 6),
+                                Flexible(
+                                  child: FittedBox(
+                                    fit: BoxFit.scaleDown,
+                                    child: Text(
+                                      loc.t('previous'),
+                                      maxLines: 1,
+                                      style: LarderTheme.sans(
+                                        size: 14,
+                                        weight: FontWeight.w700,
+                                        color: LarderColors.sageDark,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
                           ),
                         ),
                       ),

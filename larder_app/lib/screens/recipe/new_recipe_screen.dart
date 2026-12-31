@@ -296,6 +296,7 @@ class _NewRecipeScreenState extends State<NewRecipeScreen> {
               ),
               const SizedBox(height: 16),
               Row(
+                crossAxisAlignment: CrossAxisAlignment.end,
                 children: [
                   Expanded(
                     child: Column(
@@ -419,7 +420,8 @@ class _NewRecipeScreenState extends State<NewRecipeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _label(loc.t('ingredients')),
+              Expanded(child: _label(loc.t('ingredients'))),
+              const SizedBox(width: 8),
               LarderPressScale(
                 onTap: _addIngredientRow,
                 child: Padding(
@@ -482,7 +484,8 @@ class _NewRecipeScreenState extends State<NewRecipeScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              _label(loc.t('steps_label')),
+              Expanded(child: _label(loc.t('steps_label'))),
+              const SizedBox(width: 8),
               LarderPressScale(
                 onTap: _addStepRow,
                 child: Padding(
@@ -563,15 +566,21 @@ class _NewRecipeScreenState extends State<NewRecipeScreen> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 48,
-                    child: Text(
-                      loc.t('draft'),
-                      textAlign: TextAlign.end,
-                      style: LarderTheme.sans(
-                        size: 12.5,
-                        weight: FontWeight.w600,
-                        color: LarderColors.textMuted,
+                  ConstrainedBox(
+                    constraints: const BoxConstraints(minWidth: 40, maxWidth: 88),
+                    child: Align(
+                      alignment: AlignmentDirectional.centerEnd,
+                      child: FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Text(
+                          loc.t('draft'),
+                          maxLines: 1,
+                          style: LarderTheme.sans(
+                            size: 12.5,
+                            weight: FontWeight.w600,
+                            color: LarderColors.textMuted,
+                          ),
+                        ),
                       ),
                     ),
                   ),

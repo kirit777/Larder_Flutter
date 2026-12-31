@@ -7,6 +7,7 @@ import 'l10n/app_localizations.dart';
 import 'models/recipe_models.dart';
 import 'providers/app_provider.dart';
 import 'services/image_cache_service.dart';
+import 'screens/home/collection_recipes_screen.dart';
 import 'screens/home/discover_screen.dart';
 import 'screens/home/main_shell.dart';
 import 'screens/onboarding/create_profile_screen.dart';
@@ -81,6 +82,10 @@ class LarderApp extends StatelessWidget {
                 (switchTab) => SavedCollectionsScreen(onSwitchTab: switchTab),
               ],
             );
+            break;
+          case '/collection':
+            final args = settings.arguments as CollectionRouteArgs;
+            page = CollectionRecipesScreen(args: args);
             break;
           case '/recipe-detail':
             final recipe = settings.arguments as Recipe;

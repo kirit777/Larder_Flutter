@@ -1,0 +1,342 @@
+import 'package:flutter/material.dart';
+
+class CuisineItem {
+  final String id;
+  final String l10nKey;
+  final String mealDbArea;
+  final List<String> dummyJsonTags;
+  final IconData icon;
+  final Color accentColor;
+  final Color tintColor;
+
+  const CuisineItem({
+    required this.id,
+    required this.l10nKey,
+    required this.mealDbArea,
+    required this.dummyJsonTags,
+    required this.icon,
+    required this.accentColor,
+    required this.tintColor,
+  });
+}
+
+class FoodCategoryItem {
+  final String id;
+  final String l10nKey;
+  final String? mealDbCategory;
+  final List<String> mealDbSearchTerms;
+  final List<String> dummyJsonTags;
+  final List<String> dummyJsonSearchTerms;
+  final bool useNonAlcoholicDrinksApi;
+  final List<String> strictKeywords;
+  final IconData icon;
+  final Color accentColor;
+  final Color tintColor;
+
+  const FoodCategoryItem({
+    required this.id,
+    required this.l10nKey,
+    this.mealDbCategory,
+    this.mealDbSearchTerms = const [],
+    this.dummyJsonTags = const [],
+    this.dummyJsonSearchTerms = const [],
+    this.useNonAlcoholicDrinksApi = false,
+    this.strictKeywords = const [],
+    required this.icon,
+    required this.accentColor,
+    required this.tintColor,
+  });
+}
+
+class LarderCatalog {
+  static const List<CuisineItem> cuisines = [
+    CuisineItem(
+      id: 'indian',
+      l10nKey: 'cuisine_indian',
+      mealDbArea: 'Indian',
+      dummyJsonTags: ['Indian'],
+      icon: Icons.local_fire_department_rounded,
+      accentColor: Color(0xFFB34416),
+      tintColor: Color(0xFFF9EAE1),
+    ),
+    CuisineItem(
+      id: 'italian',
+      l10nKey: 'cuisine_italian',
+      mealDbArea: 'Italian',
+      dummyJsonTags: ['Italian'],
+      icon: Icons.local_pizza_outlined,
+      accentColor: Color(0xFF2B603D),
+      tintColor: Color(0xFFE6F3EA),
+    ),
+    CuisineItem(
+      id: 'mexican',
+      l10nKey: 'cuisine_mexican',
+      mealDbArea: 'Mexican',
+      dummyJsonTags: ['Mexican'],
+      icon: Icons.whatshot_rounded,
+      accentColor: Color(0xFFA64B17),
+      tintColor: Color(0xFFF8EDE2),
+    ),
+    CuisineItem(
+      id: 'chinese',
+      l10nKey: 'cuisine_chinese',
+      mealDbArea: 'Chinese',
+      dummyJsonTags: ['Chinese'],
+      icon: Icons.ramen_dining_rounded,
+      accentColor: Color(0xFF9B2F1D),
+      tintColor: Color(0xFFF9E6E2),
+    ),
+    CuisineItem(
+      id: 'japanese',
+      l10nKey: 'cuisine_japanese',
+      mealDbArea: 'Japanese',
+      dummyJsonTags: ['Japanese'],
+      icon: Icons.set_meal_rounded,
+      accentColor: Color(0xFF2A586E),
+      tintColor: Color(0xFFE5F0F5),
+    ),
+    CuisineItem(
+      id: 'thai',
+      l10nKey: 'cuisine_thai',
+      mealDbArea: 'Thai',
+      dummyJsonTags: ['Thai'],
+      icon: Icons.eco_rounded,
+      accentColor: Color(0xFF3E6B2C),
+      tintColor: Color(0xFFEAF4E5),
+    ),
+    CuisineItem(
+      id: 'american',
+      l10nKey: 'cuisine_american',
+      mealDbArea: 'American',
+      dummyJsonTags: ['American'],
+      icon: Icons.lunch_dining_rounded,
+      accentColor: Color(0xFF8C3F19),
+      tintColor: Color(0xFFF6E9E0),
+    ),
+    CuisineItem(
+      id: 'french',
+      l10nKey: 'cuisine_french',
+      mealDbArea: 'French',
+      dummyJsonTags: ['French'],
+      icon: Icons.bakery_dining_rounded,
+      accentColor: Color(0xFF5D466E),
+      tintColor: Color(0xFFF0EAF5),
+    ),
+    CuisineItem(
+      id: 'greek',
+      l10nKey: 'cuisine_greek',
+      mealDbArea: 'Greek',
+      dummyJsonTags: ['Greek'],
+      icon: Icons.wb_sunny_outlined,
+      accentColor: Color(0xFF225B7A),
+      tintColor: Color(0xFFE4F0F7),
+    ),
+    CuisineItem(
+      id: 'moroccan',
+      l10nKey: 'cuisine_moroccan',
+      mealDbArea: 'Moroccan',
+      dummyJsonTags: ['Moroccan'],
+      icon: Icons.soup_kitchen_rounded,
+      accentColor: Color(0xFFA05B15),
+      tintColor: Color(0xFFF8EFE2),
+    ),
+    CuisineItem(
+      id: 'turkish',
+      l10nKey: 'cuisine_turkish',
+      mealDbArea: 'Turkish',
+      dummyJsonTags: ['Turkish'],
+      icon: Icons.kebab_dining_rounded,
+      accentColor: Color(0xFF993322),
+      tintColor: Color(0xFFF7E6E3),
+    ),
+    CuisineItem(
+      id: 'spanish',
+      l10nKey: 'cuisine_spanish',
+      mealDbArea: 'Spanish',
+      dummyJsonTags: ['Spanish'],
+      icon: Icons.rice_bowl_rounded,
+      accentColor: Color(0xFFB25914),
+      tintColor: Color(0xFFF9EFE4),
+    ),
+  ];
+
+  static const List<FoodCategoryItem> categories = [
+    FoodCategoryItem(
+      id: 'pizzas',
+      l10nKey: 'cat_pizzas',
+      mealDbSearchTerms: ['pizza'],
+      dummyJsonTags: ['Pizza'],
+      dummyJsonSearchTerms: ['pizza'],
+      strictKeywords: ['pizza', 'margherita', 'calzone', 'flatbread'],
+      icon: Icons.local_pizza_rounded,
+      accentColor: Color(0xFF9B3B12),
+      tintColor: Color(0xFFF6E7DF),
+    ),
+    FoodCategoryItem(
+      id: 'burgers',
+      l10nKey: 'cat_burgers',
+      mealDbSearchTerms: ['burger', 'big mac'],
+      dummyJsonTags: ['Burger'],
+      dummyJsonSearchTerms: ['burger'],
+      strictKeywords: ['burger', 'big mac', 'cheeseburger', 'slider', 'patty'],
+      icon: Icons.lunch_dining_rounded,
+      accentColor: Color(0xFF8A4414),
+      tintColor: Color(0xFFF6ECE2),
+    ),
+    FoodCategoryItem(
+      id: 'milkshakes',
+      l10nKey: 'cat_milkshakes',
+      dummyJsonTags: ['Smoothie', 'Beverage'],
+      dummyJsonSearchTerms: ['smoothie', 'lassi', 'shake'],
+      useNonAlcoholicDrinksApi: true,
+      strictKeywords: [
+        'shake',
+        'milk',
+        'smoothie',
+        'lassi',
+        'frapp',
+        'chocolate',
+        'strawberry',
+        'banana',
+        'vanilla',
+        'mango',
+        'berry',
+        'cream',
+        'oreo',
+        'float',
+      ],
+      icon: Icons.local_cafe_rounded,
+      accentColor: Color(0xFF7B3B5E),
+      tintColor: Color(0xFFF5E9F0),
+    ),
+    FoodCategoryItem(
+      id: 'pasta',
+      l10nKey: 'cat_pasta',
+      mealDbCategory: 'Pasta',
+      dummyJsonTags: ['Pasta'],
+      dummyJsonSearchTerms: ['pasta'],
+      strictKeywords: [
+        'pasta',
+        'spaghetti',
+        'penne',
+        'alfredo',
+        'lasagna',
+        'lasagne',
+        'ravioli',
+        'fettuccine',
+        'linguine',
+        'carbonara',
+        'mac',
+        'orzo',
+        'gnocchi',
+        'rigatoni',
+        'tagliatelle',
+        'noodle',
+      ],
+      icon: Icons.dinner_dining_rounded,
+      accentColor: Color(0xFFA65A17),
+      tintColor: Color(0xFFF8F0E4),
+    ),
+    FoodCategoryItem(
+      id: 'biryani_rice',
+      l10nKey: 'cat_biryani_rice',
+      mealDbSearchTerms: ['biryani', 'rice', 'risotto', 'paella'],
+      dummyJsonTags: ['Biryani', 'Rice'],
+      dummyJsonSearchTerms: ['biryani', 'rice', 'risotto'],
+      strictKeywords: [
+        'biryani',
+        'rice',
+        'risotto',
+        'paella',
+        'pilaf',
+        'pulao',
+        'jambalaya',
+        'congee',
+        'kedgeree',
+      ],
+      icon: Icons.rice_bowl_rounded,
+      accentColor: Color(0xFF9E5111),
+      tintColor: Color(0xFFF9EFE3),
+    ),
+    FoodCategoryItem(
+      id: 'desserts',
+      l10nKey: 'cat_desserts',
+      mealDbCategory: 'Dessert',
+      dummyJsonTags: ['Dessert', 'Cookies', 'Baking'],
+      icon: Icons.cake_rounded,
+      accentColor: Color(0xFF9E3B4B),
+      tintColor: Color(0xFFF8E8EB),
+    ),
+    FoodCategoryItem(
+      id: 'breakfast',
+      l10nKey: 'cat_breakfast',
+      mealDbCategory: 'Breakfast',
+      dummyJsonTags: ['Breakfast'],
+      dummyJsonSearchTerms: ['pancake', 'omelette', 'toast', 'breakfast'],
+      icon: Icons.free_breakfast_rounded,
+      accentColor: Color(0xFFB36B12),
+      tintColor: Color(0xFFFAF2E4),
+    ),
+    FoodCategoryItem(
+      id: 'salads',
+      l10nKey: 'cat_salads',
+      mealDbSearchTerms: ['salad'],
+      dummyJsonTags: ['Salad'],
+      dummyJsonSearchTerms: ['salad'],
+      strictKeywords: ['salad', 'slaw', 'caesar', 'caprese', 'fattoush', 'tabbouleh'],
+      icon: Icons.grass_rounded,
+      accentColor: Color(0xFF235235),
+      tintColor: Color(0xFFE4F4E8),
+    ),
+    FoodCategoryItem(
+      id: 'soups',
+      l10nKey: 'cat_soups',
+      mealDbSearchTerms: ['soup', 'stew', 'chowder', 'ramen'],
+      dummyJsonTags: ['Soup'],
+      dummyJsonSearchTerms: ['soup', 'ramen'],
+      strictKeywords: [
+        'soup',
+        'stew',
+        'chowder',
+        'bisque',
+        'broth',
+        'ramen',
+        'pho',
+        'chili',
+        'gumbo',
+        'borscht',
+        'minestrone',
+      ],
+      icon: Icons.soup_kitchen_rounded,
+      accentColor: Color(0xFF8F3E1D),
+      tintColor: Color(0xFFF6E9E2),
+    ),
+    FoodCategoryItem(
+      id: 'seafood',
+      l10nKey: 'cat_seafood',
+      mealDbCategory: 'Seafood',
+      dummyJsonTags: ['Seafood', 'Shrimp', 'Salmon'],
+      icon: Icons.set_meal_rounded,
+      accentColor: Color(0xFF1F637D),
+      tintColor: Color(0xFFE4F0F5),
+    ),
+    FoodCategoryItem(
+      id: 'vegetarian',
+      l10nKey: 'cat_vegetarian',
+      mealDbCategory: 'Vegetarian',
+      dummyJsonTags: ['Vegetarian'],
+      icon: Icons.spa_rounded,
+      accentColor: Color(0xFF275E38),
+      tintColor: Color(0xFFE6F5E9),
+    ),
+    FoodCategoryItem(
+      id: 'chicken',
+      l10nKey: 'cat_chicken',
+      mealDbCategory: 'Chicken',
+      dummyJsonTags: ['Chicken'],
+      icon: Icons.restaurant_rounded,
+      accentColor: Color(0xFF9B4B12),
+      tintColor: Color(0xFFF7ECE3),
+    ),
+  ];
+}

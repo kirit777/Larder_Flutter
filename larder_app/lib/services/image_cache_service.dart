@@ -26,7 +26,7 @@ class LarderImageCache {
         .map((u) => u.trim())
         .where((u) => u.startsWith('http'))
         .toSet()
-        .take(18)
+        .take(6)
         .toList();
 
     for (final url in valid) {
